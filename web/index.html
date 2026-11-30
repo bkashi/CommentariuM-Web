@@ -1059,11 +1059,25 @@ async function boot() {
     py = await loadPyodide();
     const t1 = performance.now();
     detail.textContent = "Loading CommentariuM…";
-    const [app, glue] = await Promise.all(["../CommentariuM.py", "commentarium_web.py"].map(async u => {
-      const r = await fetch(u, { cache: "no-cache" });
-      if (!r.ok) throw new Error(`can't load ${u} (${r.status})`);
-      return r.text();
-    }));
+    // Each file is looked for in a few places (next to the page, one folder up), so an upload that put it
+    // at the top of the site instead of in web/ still works; the error lists every address tried.
+    const fetchFirst = async names => {
+      const tried = [];
+      for (const n of names) {
+        const url = new URL(n, location.href).href;
+        try {
+          const r = await fetch(url, { cache: "no-cache" });
+          if (r.ok) return r.text();
+          tried.push(`${url} (${r.status})`);
+        } catch (err) { tried.push(`${url} (${err.message})`); }
+      }
+      throw new Error(`can't find ${names[0].split("/").pop()} — tried: ${tried.join(", ")}. ` +
+                      "Check that the file was uploaded with exactly that name (upper / lower case matters).");
+    };
+    const [app, glue] = await Promise.all([
+      fetchFirst(["../CommentariuM.py", "CommentariuM.py", "./web/../CommentariuM.py"]),
+      fetchFirst(["commentarium_web.py", "../web/commentarium_web.py", "../commentarium_web.py", "web/commentarium_web.py"]),
+    ]);
     // The desktop app is one file; its GTK-free calculation core sits between two marker lines.
     const a = app.indexOf("# >>> CALCULATION CORE START >>>"), b = app.indexOf("# <<< CALCULATION CORE END <<<");
     if (a < 0 || b < a) throw new Error("calculation core markers not found in CommentariuM.py");
@@ -1086,7 +1100,8 @@ async function boot() {
       stLoad.textContent += ` · solver in ${((performance.now() - t3) / 1000).toFixed(1)} s`;
     }).catch(e => { stLoad.textContent += " · solver failed to load"; throw e; });
   } catch (e) {
-    detail.textContent = "Failed: " + e.message + " — open this page through a web server (see web/README).";
+    detail.textContent = "Failed: " + e.message +
+      (location.protocol === "file:" ? " — open this page through a web server (see web/README)." : "");
     console.error(e);
   }
 }
