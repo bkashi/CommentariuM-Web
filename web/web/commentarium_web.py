@@ -3,7 +3,7 @@
 Holds the worksheet as the same item dicts that are saved in .json files, evaluates it
 with commentarium_core (the page cuts the calculation-core section out of CommentariuM.py
 and saves it under that name) exactly like the desktop recalculate_worksheet, and hands the
-page a JSON "view" to draw. All calls take and return plain JSON strings.
+page a JSON "view" to draw. All calls take and return plain JSON strings. 
 """
 
 import json
