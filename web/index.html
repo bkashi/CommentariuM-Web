@@ -66,12 +66,14 @@
   footer { background: var(--bar); color: var(--bar-muted); padding: 3px 12px; font-size: 12.5px;
            display: flex; gap: 16px; }
   footer .msg { color: var(--bar-text); }
-  #menu { position: fixed; z-index: 20; display: none; background: var(--menu-bg); color: var(--menu-text);
+  #menu, #menu2 { position: fixed; z-index: 20; display: none; background: var(--menu-bg); color: var(--menu-text);
           border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.3); padding: 4px 0; min-width: 180px; }
-  #menu div { padding: 5px 14px; cursor: pointer; white-space: nowrap; }
-  #menu div:hover { background: var(--menu-hover); }
-  #menu div.head { color: #777; cursor: default; font-size: 12px; }
-  #menu div.head:hover { background: none; }
+  #menu2 { z-index: 21; min-width: 150px; }
+  #menu div, #menu2 div { padding: 5px 14px; cursor: pointer; white-space: nowrap; }
+  #menu div:hover, #menu2 div:hover, #menu div.open { background: var(--menu-hover); }
+  #menu div.head, #menu2 div.head { color: #777; cursor: default; font-size: 12px; }
+  #menu div.head:hover, #menu2 div.head:hover { background: none; }
+  #menu div.sub { display: flex; gap: 16px; } #menu div.sub::after { content: "▸"; margin-left: auto; color: #777; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
              background: rgba(43,47,54,.85); color: #fff; font-size: 18px; z-index: 30; flex-direction: column; gap: 8px; }
   #loading small { color: #bbb; font-size: 13px; }
@@ -99,6 +101,16 @@
   #plotDlg td, #tblDlg td { padding: 2px 2px; }
   #plotDlg td:first-child, #tblDlg td:first-child { white-space: nowrap; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
   #tblDlg { width: 360px; }
+  #saveDlg { position: fixed; top: 90px; left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 32px));
+             background: #fff; color: #1a1d22; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.4); padding: 14px 16px;
+             z-index: 21; display: none; font-size: 13px; }
+  #saveDlg h3 { margin: 0 0 10px; font-size: 15px; }
+  #saveDlg label { display: block; color: #555; margin-bottom: 3px; }
+  #saveDlg input { width: 100%; font: inherit; padding: 4px 6px; border: 1px solid #c4c9d0; border-radius: 4px; }
+  #saveDlg .hint { color: #666; font-size: 12px; margin: 10px 0 0; }
+  #saveDlg .btns { display: flex; gap: 8px; margin-top: 12px; }
+  #saveDlg .btns button { padding: 4px 14px; border-radius: 5px; border: 1px solid #c4c9d0; background: #f3f5f8; font: inherit; cursor: pointer; }
+  #saveDlg .btns button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   #toolDlg { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px);
              max-height: calc(100% - 80px); overflow: auto; background: #fff; color: #1a1d22; border-radius: 8px;
              box-shadow: 0 8px 30px rgba(0,0,0,.4); padding: 12px 16px; z-index: 19; display: none; font-size: 13px; }
@@ -118,6 +130,10 @@
   #toolDlg .btns button { padding: 4px 12px; border-radius: 5px; border: 1px solid #c4c9d0; background: #f3f5f8; font: inherit; cursor: pointer; }
   #toolDlg .btns button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   #toolDlg .tTheory { color: #1a5fb4; text-decoration: none; }
+  #toolDlg .fitrow { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+  #toolDlg .fitrow input[type=text] { width: 110px; } #toolDlg .fitrow .chk { min-width: 70px; }
+  #toolDlg label.chk { display: block; color: #222; } #toolDlg .fitres { margin-top: 10px; min-height: 2.5em; }
+  #toolDlg code { font: 13px ui-monospace, "DejaVu Sans Mono", monospace; }
   #cellInput { position: absolute; z-index: 6; display: none; border: none; outline: none; padding: 0 3px; margin: 0;
            background: #fff; }
   #drawStrip { position: absolute; z-index: 6; display: none; gap: 4px; flex-wrap: wrap; align-items: center; }
@@ -130,7 +146,7 @@
            background: rgba(255,255,255,.92); padding: 0 2px; outline: none; }
   @media print {
     @page { size: A4; margin: 0; }
-    header, footer, #editor, #menu, #help, #loading, #plotDlg, #tblDlg, #toolDlg, #drawStrip, #drawText, #side, #cellInput, #symPane { display: none !important; }
+    header, footer, #editor, #menu, #menu2, #help, #loading, #plotDlg, #tblDlg, #toolDlg, #saveDlg, #drawStrip, #drawText, #side, #cellInput, #symPane { display: none !important; }
     #main { display: block; }
     body, #desk { background: #fff; overflow: visible; display: block; height: auto; }
     #pages { padding: 0; gap: 0; display: block; }
@@ -144,7 +160,7 @@
   <div class="brand" title="CommentariuM Web">Commentari<span>uM</span></div>
   <button id="bNew" title="New worksheet">New</button>
   <button id="bOpen" title="Open a worksheet (.json) — Ctrl+O">Open…</button>
-  <button id="bSave" title="Save the worksheet (.json) — Ctrl+S">Save</button>
+  <button id="bSave" title="Save the worksheet (.json) — Ctrl+S (Ctrl+Shift+S: Save As)">Save</button>
   <select id="bSample" title="Open one of the sample worksheets">
     <option value="">Samples…</option>
     <option value="../docs/Feature Tour.json">Feature Tour</option>
@@ -187,8 +203,17 @@
 </div>
 <aside id="symPane"><h3>Math Symbols</h3><div id="symBody"></div></aside>
 </div>
-<div id="menu"></div>
+<div id="menu"></div><div id="menu2"></div>
 <div id="toolDlg"></div>
+<div id="saveDlg">
+  <h3>Save Worksheet</h3>
+  <label for="saveName">File name</label>
+  <input type="text" id="saveName" spellcheck="false">
+  <p class="hint">Firefox decides the folder. To choose it every time: Firefox <b>Settings → General → Files and
+    Applications → Downloads</b>, select <b>“Always ask you where to save files”</b>. Then saving shows a folder dialog
+    with this name filled in.</p>
+  <div class="btns"><span style="flex:1"></span><button id="saveCancel">Cancel</button><button id="saveOk" class="primary">Save</button></div>
+</div>
 <div id="tblDlg" style="display:none">
   <h3>Table Options</h3>
   <label>Table name <span class="hint">— used in math boxes, e.g. <code>T1(2, 1)</code></span></label><input type="text" data-t="name">
@@ -275,6 +300,11 @@
 <footer><span id="stLoad">Starting…</span><span class="msg" id="stMsg"></span></footer>
 <div id="loading">Loading the calculation engine…<small id="loadDetail">Python (Pyodide) ≈ 10 MB, first time only</small></div>
 
+<script>
+  // Opened as ".../web" (no final slash)? Then relative addresses would point one folder too high.
+  if (location.protocol !== "file:" && !location.pathname.endsWith("/") && !/\.[a-z0-9]+$/i.test(location.pathname))
+    location.replace(location.pathname + "/" + location.search + location.hash);
+</script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
 "use strict";
@@ -1139,25 +1169,44 @@ async function openFile() {
     } catch (e) { if (e.name !== "AbortError") msg(e.message, true); }
   } else document.getElementById("fileInput").click();
 }
-async function saveFile() {
+const jsonName = n => { n = (n || "").trim() || "Untitled"; return /\.json$/i.test(n) ? n : n + ".json"; };
+async function saveFile(saveAs) {
+  // Chrome / Edge: the system Save dialog, then later saves write to that same file.
+  // Firefox (no access to the file system): our Save dialog for the name, then a download.
   endEdit(true);
-  const text = web.save_sheet();
-  try {
-    if (!state.fileHandle && window.showSaveFilePicker) {
-      state.fileHandle = await window.showSaveFilePicker({ suggestedName: state.fileName.endsWith(".json") ? state.fileName : state.fileName + ".json",
-        types: [{ description: "CommentariuM worksheet", accept: { "application/json": [".json"] } }] });
-      setFileName(state.fileHandle.name);
-    }
-    if (state.fileHandle) {
+  if (window.showSaveFilePicker) {
+    const text = web.save_sheet();
+    try {
+      if (!state.fileHandle || saveAs) {
+        state.fileHandle = await window.showSaveFilePicker({ suggestedName: jsonName(state.fileName),
+          types: [{ description: "CommentariuM worksheet", accept: { "application/json": [".json"] } }] });
+        setFileName(state.fileHandle.name);
+      }
       const w = await state.fileHandle.createWritable(); await w.write(text); await w.close();
-      msg("Saved " + state.fileName); state.dirty = false; return;
-    }
-  } catch (e) { if (e.name === "AbortError") return; msg("Save failed: " + e.message, true); return; }
+      msg("Saved " + state.fileName); state.dirty = false;
+    } catch (e) { if (e.name !== "AbortError") msg("Save failed: " + e.message, true); }
+    return;
+  }
+  openSaveDialog();
+}
+function openSaveDialog() {
+  const d = $("saveDlg"), inp = $("saveName");
+  inp.value = jsonName(state.fileName);
+  d.style.display = "block";
+  inp.focus();
+  inp.setSelectionRange(0, inp.value.replace(/\.json$/i, "").length);   // the name, without .json
+}
+function closeSaveDialog() { $("saveDlg").style.display = "none"; }
+function downloadSheet() {
+  const name = jsonName($("saveName").value.replace(/[\\/:*?"<>|]+/g, "-"));
+  closeSaveDialog();
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  a.download = state.fileName.endsWith(".json") ? state.fileName : state.fileName + ".json";
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  msg("Downloaded " + a.download); state.dirty = false;
+  a.href = URL.createObjectURL(new Blob([web.save_sheet()], { type: "application/json" }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  setFileName(name); state.dirty = false;
+  msg("Saved " + name + " (to your downloads, or where you chose)");
 }
 
 // ============================================================================
@@ -1993,7 +2042,7 @@ document.addEventListener("keydown", e => {
     finishMathEdit();
   }
   if (mod && k.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
-  if (mod && k.toLowerCase() === "s") { e.preventDefault(); saveFile(); return; }
+  if (mod && k.toLowerCase() === "s") { e.preventDefault(); saveFile(e.shiftKey); return; }
   if (mod && k.toLowerCase() === "o") { e.preventDefault(); openFile(); return; }
   if (mod && k.toLowerCase() === "p") return;
   if (!web) return;
@@ -2029,16 +2078,38 @@ document.addEventListener("keydown", e => {
 // Context menu (Solve for …)
 // ============================================================================
 const menuEl = document.getElementById("menu");
-function hideMenu() { menuEl.style.display = "none"; }
-function menuAt(x, y, entries) {
-  menuEl.innerHTML = "";
+const menu2El = document.getElementById("menu2");
+function hideMenu() { menuEl.style.display = "none"; menu2El.style.display = "none"; }
+function fillMenu(el, entries, onSubOpen) {
+  el.innerHTML = "";
   for (const en of entries) {
     const d = document.createElement("div");
     d.textContent = en.label;
     if (en.swatch) d.insertAdjacentHTML("afterbegin", swatch(en.swatch) + " ");
-    if (en.head) d.className = "head"; else d.onclick = () => { hideMenu(); en.action(); };
-    menuEl.appendChild(d);
+    if (en.head) d.className = "head";
+    else if (en.sub) {   // an entry with a submenu: opens beside it on hover (or click)
+      d.className = "sub";
+      d.onmouseenter = d.onclick = () => onSubOpen(d, en.sub);
+    } else {
+      d.onclick = () => { hideMenu(); en.action(); };
+      if (onSubOpen) d.onmouseenter = () => onSubOpen(null);
+    }
+    el.appendChild(d);
   }
+}
+function menuAt(x, y, entries) {
+  menu2El.style.display = "none";
+  fillMenu(menuEl, entries, (row, sub) => {
+    menuEl.querySelectorAll("div.open").forEach(o => o.classList.remove("open"));
+    if (!row) { menu2El.style.display = "none"; return; }
+    row.classList.add("open");
+    fillMenu(menu2El, sub, null);
+    menu2El.style.display = "block";
+    const rr = row.getBoundingClientRect(), r2 = menu2El.getBoundingClientRect();
+    const right = rr.right + r2.width + 8 <= innerWidth;
+    menu2El.style.left = (right ? rr.right - 2 : rr.left - r2.width + 2) + "px";
+    menu2El.style.top = Math.max(8, Math.min(rr.top - 4, innerHeight - r2.height - 8)) + "px";
+  });
   menuEl.style.display = "block";
   const r = menuEl.getBoundingClientRect();
   menuEl.style.left = Math.min(x, innerWidth - r.width - 8) + "px";
@@ -2097,17 +2168,19 @@ async function showItemMenu(it, x, y, cell) {
     const cur = it.decimals ?? null;
     const setProps = props => { endEdit(true); pushUndo(); applyView(JSON.parse(web.set_math_props(JSON.stringify(targets), JSON.stringify(props)))); };
     entries.push({ label: (it.boxed ? "☑" : "☐") + " Box Equation (border frame)", action: () => setProps({ boxed: !it.boxed }) });
-    entries.push({ label: targets.length > 1 ? `Result decimal places (${targets.length} boxes)` : "Result decimal places", head: true });
+    const dec = [];
+    if (targets.length > 1) dec.push({ label: `For ${targets.length} selected boxes`, head: true });
     for (const [d, label] of [[null, "Auto (default)"], [0, "0  (12)"], [1, "1  (12.3)"], [2, "2  (12.34)"], [3, "3  (12.345)"],
                               [4, "4  (12.3456)"], [5, "5"], [6, "6"], [8, "8"], [10, "10"]])
-      entries.push({ label: `${cur === d ? "●" : "○"} ${label}`, action: () => setProps({ decimals: d }) });
-    entries.push({ label: `${cur !== null && ![0, 1, 2, 3, 4, 5, 6, 8, 10].includes(cur) ? "● " + cur : "○"} Custom…`, action: () => {
+      dec.push({ label: `${cur === d ? "●" : "○"} ${label}`, action: () => setProps({ decimals: d }) });
+    dec.push({ label: `${cur !== null && ![0, 1, 2, 3, 4, 5, 6, 8, 10].includes(cur) ? "● " + cur : "○"} Custom…`, action: () => {
       const v = prompt("Decimal places (0–15):", cur ?? 4);
       if (v === null) return;
       const n = parseInt(v, 10);
       if (isNaN(n) || n < 0 || n > 15) { msg("Decimal places must be a whole number from 0 to 15", true); return; }
       setProps({ decimals: n });
     } });
+    entries.push({ label: `Decimal places (${cur === null ? "Auto" : cur})`, sub: dec });
   }
   if (it.type === "text") {
     const ids = textTargets(), first = state.items.find(i => i.id === ids[0]) || it;
@@ -2128,8 +2201,7 @@ async function showItemMenu(it, x, y, cell) {
     try { await sympyReady; } catch (e) { menuAt(x, y, [{ label: "Solver not available", head: true }, ...entries]); return; }
     const r = call("unknowns", it.id);
     const vars = r.vars || [];
-    const solveEntries = vars.length ? [{ label: "Solve for", head: true },
-      ...vars.map(v => ({ label: "    " + v.replace(/_(.+)/, (m, s) => "_" + s), action: () => solveFor(it, v) }))]
+    const solveEntries = vars.length ? [{ label: "Solve for", sub: vars.map(v => ({ label: v, action: () => solveFor(it, v) })) }]
       : [{ label: "Nothing to solve for", head: true }];
     menuAt(x, y, [...solveEntries, ...entries]);
   } else menuAt(x, y, entries);
@@ -2141,7 +2213,7 @@ function solveFor(it, v) {
   applyView(r.view);
   msg(r.info || `Solved for ${v}`);
 }
-document.addEventListener("mousedown", e => { if (!menuEl.contains(e.target)) hideMenu(); });
+document.addEventListener("mousedown", e => { if (!menuEl.contains(e.target) && !menu2El.contains(e.target)) hideMenu(); });
 
 // ============================================================================
 // Toolbar
@@ -2153,7 +2225,14 @@ $("bNew").onclick = () => {
   applyView(call("new_sheet")); setFileName("Untitled"); state.dirty = false;
 };
 $("bOpen").onclick = openFile;
-$("bSave").onclick = saveFile;
+$("bSave").onclick = () => saveFile(false);
+$("saveOk").onclick = downloadSheet;
+$("saveCancel").onclick = closeSaveDialog;
+$("saveDlg").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); downloadSheet(); }
+  else if (e.key === "Escape") { e.preventDefault(); closeSaveDialog(); }
+  e.stopPropagation();
+});
 $("fileInput").onchange = async e => { const f = e.target.files[0]; if (f) loadText(await f.text(), f.name); e.target.value = ""; };
 $("bSample").onchange = e => { if (e.target.value) openSample(e.target.value); e.target.value = ""; };
 $("bText").onclick = () => startEdit("text", 0, "", { at: state.cursor || { x: 60, y: nextFreeY() }, style: state.nextStyle });
@@ -3815,6 +3894,7 @@ function openTool(kind) {
 }
 function closeTool() {
   if (!toolState) return;
+  if (toolState.kind === "fit") { toolDlg.style.display = "none"; toolState = null; fitState = null; return; }
   toolSave(toolState.kind, Object.fromEntries([...toolDlg.querySelectorAll("[data-f]")].map(el => [el.dataset.f, el.value])));
   toolDlg.style.display = "none"; toolState = null;
 }
@@ -3968,9 +4048,112 @@ toolDlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDe
 $("bTools").onclick = e => {
   const r = e.currentTarget.getBoundingClientRect();
   menuAt(r.left, r.bottom + 2, [
+    { label: "Curve Fit…", action: () => openCurveFit() },
     { label: "Thermal Spreading…", action: () => openTool("spread") },
     { label: "Thermal Contact…", action: () => openTool("contact") }]);
 };
+
+// ============================================================================
+// Curve Fit (port of open_curve_fit): model and data from the sheet, SciPy least squares
+// ============================================================================
+let fitState = null, fitLibs = null;   // fitLibs: promise loading numpy + scipy (first Fit only)
+async function openCurveFit() {
+  endEdit(true); hideMenu();
+  toolState = { kind: "fit" };
+  toolDlg.style.width = "min(600px, calc(100% - 32px))";
+  toolDlg.innerHTML = `<h3>Curve Fit</h3><p class="hint">Loading the solver…</p>`;
+  toolDlg.style.display = "block";
+  try { await sympyReady; } catch (e) { toolDlg.innerHTML = `<h3>Curve Fit</h3><p class="terr">The solver (sympy) could not be loaded.</p>${fitButtons(false)}`; wireFitButtons(); return; }
+  const setup = call("fit_setup");
+  if (!setup.models.length || !setup.vectors.length) {
+    toolDlg.innerHTML = `<h3>Curve Fit</h3><p>${!setup.models.length
+      ? "Write the model on the sheet first, with the coefficients as plain letters, for example:<br><br><code>y = a·x² + b·x + c</code><br><br>Then open Tools ▸ Curve Fit again."
+      : "Define the data as vectors on the sheet first, for example<br><br><code>xdata1 = [0, 1, 2, 3]</code><br><code>ydata1 = [1.1, 2.9, 7.2, 13.1]</code><br><br>or put them in a table."}</p>${fitButtons(false)}`;
+    wireFitButtons(); return;
+  }
+  const sel = state.sel, pick = Math.max(0, setup.models.findIndex(m => m.id === sel));
+  fitState = { setup, result: null, fitted: new Set() };
+  const vecOpts = prefer => { const best = (setup.vectors.find(v => v[0].toLowerCase().startsWith(prefer)) || setup.vectors[0])[0];
+    return setup.vectors.map(([n, len]) => opt(n, `${n}  (${len} values)`, best)).join(""); };
+  toolDlg.innerHTML = `<h3>Curve Fit</h3>
+  <div class="tgrid">
+    <label>Model</label><select data-fit="model" class="wide">${setup.models.map((m, i) => opt(String(i), m.label, String(pick))).join("")}</select>
+    <label>Independent variable</label><select data-fit="xvar" class="wide"></select>
+    <label style="align-self:start">Coefficients to fit</label><div class="wide fitpars"></div>
+    <label>X data</label><select data-fit="xdata" class="wide">${vecOpts("x")}</select>
+    <label>Y data</label><select data-fit="ydata" class="wide">${vecOpts("y")}</select>
+    <label style="align-self:start">Insert</label><div class="wide">
+      <label class="chk"><input type="checkbox" data-fit="fn" checked> Also define the fitted function</label>
+      <label class="chk"><input type="checkbox" data-fit="plot" checked> Also insert a plot of the data and the fit</label></div>
+  </div>
+  <div class="fitres hint">Press <b>Fit</b> to compute the coefficients.</div>
+  ${fitButtons(true)}`;
+  toolDlg.querySelector('[data-fit="model"]').onchange = () => { fitRebuildXvar(); fitState.result = null; };
+  toolDlg.querySelector('[data-fit="xvar"]').onchange = () => { fitRebuildParams(); fitState.result = null; };
+  for (const k of ["xdata", "ydata"]) toolDlg.querySelector(`[data-fit="${k}"]`).onchange = () => { fitState.result = null; };
+  fitRebuildXvar();
+  wireFitButtons();
+}
+const fitButtons = ok => `<div class="btns"><span style="flex:1"></span><button class="tClose">Close</button>${ok
+  ? '<button class="fitGo">Fit</button><button class="tInsert primary">Insert into Sheet</button>' : ""}</div>`;
+function wireFitButtons() {
+  toolDlg.querySelector(".tClose").onclick = () => { toolDlg.style.display = "none"; toolState = null; fitState = null; };
+  const go = toolDlg.querySelector(".fitGo"); if (go) go.onclick = () => doFit();
+  const ins = toolDlg.querySelector(".tInsert"); if (ins) ins.onclick = () => fitInsert();
+}
+const fitModel = () => fitState.setup.models[+toolDlg.querySelector('[data-fit="model"]').value];
+function fitRebuildXvar() {
+  const m = fitModel(), sel = toolDlg.querySelector('[data-fit="xvar"]');
+  sel.innerHTML = m.names.map(n => opt(n, n, m.xvar)).join("");
+  fitRebuildParams();
+}
+function fitRebuildParams() {   // fit everything that has no value yet; letters already defined keep theirs
+  const m = fitModel(), xv = toolDlg.querySelector('[data-fit="xvar"]').value, box = toolDlg.querySelector(".fitpars");
+  box.innerHTML = m.names.filter(n => n !== xv).map(n => {
+    const sheet = m.sheet[n], on = sheet === undefined || fitState.fitted.has(n);
+    return `<div class="fitrow"><label class="chk"><input type="checkbox" data-par="${esc(n)}"${on ? " checked" : ""}> ${esc(n)}</label>
+      <input type="text" data-start="${esc(n)}" value="${esc(sheet ?? "1")}" title="Starting value for the fit">
+      <span class="hint">start value${sheet !== undefined ? "  (sheet value used when unticked)" : ""}</span></div>`;
+  }).join("");
+}
+async function doFit() {
+  const out = toolDlg.querySelector(".fitres");
+  const params = [...toolDlg.querySelectorAll("[data-par]")].filter(c => c.checked).map(c => c.dataset.par);
+  const guesses = params.map(n => toolDlg.querySelector(`[data-start="${CSS.escape(n)}"]`).value);
+  if (!fitLibs) {
+    out.innerHTML = "Loading the fitting library (numpy, SciPy) — first time only, a few seconds…";
+    fitLibs = py.loadPackage(["numpy", "scipy"]);
+  }
+  try { await fitLibs; } catch (e) { fitLibs = null; out.innerHTML = `<span class="terr">Could not load SciPy: ${esc(e.message)}</span>`; return false; }
+  out.innerHTML = "Fitting…";
+  await new Promise(r => setTimeout(r, 30));   // let the message show before the (blocking) fit
+  const v = id => toolDlg.querySelector(`[data-fit="${id}"]`).value;
+  const r = call("fit_run", JSON.stringify({ model: +v("model"), xvar: v("xvar"), params, guesses, xdata: v("xdata"), ydata: v("ydata") }));
+  if (r.error) { out.innerHTML = `<span class="terr">${esc(r.error)}</span>`; fitState.result = null; return false; }
+  fitState.result = r; fitState.fitted = new Set(params);
+  const lines = params.map(n => {
+    const val = r.values[n], err = r.errors[n];
+    toolDlg.querySelector(`[data-start="${CSS.escape(n)}"]`).value = fmtG(val, 8);
+    return `<div><code><b>${esc(n)}</b> = ${esc(fmtG(val, 8))}${err === null ? "" : "   ± " + esc(fmtG(err, 3))}</code></div>`;
+  });
+  lines.push(`<div class="hint">R² = ${r.r2 === null ? "–" : r.r2.toFixed(6)}    RMSE = ${r.rmse === null ? "–" : esc(fmtG(r.rmse, 4))}    points = ${r.n}</div>`);
+  if (r.improved) lines.push(`<div class="hint"><i>A better minimum was found than the one reached from the start values; the start values were updated.</i></div>`);
+  if (r.r2 !== null && r.r2 < 0.9) lines.push(`<div class="terr">This is the best this model can do, and it does not follow the data well — the model is probably missing a term.${fitModel().trig ? " For a wave, add a phase and an offset: a·sin(b·x + c) + d." : ""}</div>`);
+  out.innerHTML = lines.join("");
+  return true;
+}
+async function fitInsert() {
+  if (!fitState.result && !(await doFit())) return;
+  const m = fitModel(), box = state.items.find(i => i.id === m.id);
+  const wantFn = toolDlg.querySelector('[data-fit="fn"]').checked, wantPlot = toolDlg.querySelector('[data-fit="plot"]').checked;
+  pushUndo();
+  const r = call("fit_insert", wantFn, wantPlot, box ? box.y + box.h : nextFreeY());
+  if (r.error) { state.undo.pop(); msg(r.error, true); return; }
+  toolDlg.style.display = "none"; toolState = null; fitState = null;
+  applyView(r.view); setSelection(r.ids); state.cursor = null; drawAll();
+  const first = state.items.find(i => i.id === r.ids[0]); if (first) scrollToItem(first);
+  msg(`Inserted ${r.ids.length} objects from the fit`);
+}
 
 // handle for the console and automated tests
 window.CM = { state, call: (...a) => call(...a), get web() { return web; }, get sympyReady() { return sympyReady; },
@@ -3978,7 +4161,7 @@ window.CM = { state, call: (...a) => call(...a), get web() { return web; }, get 
               get drawEd() { return drawEd; }, startDrawEdit, finishDrawEdit, dBBox, selIds, setSelection, copySheet,
               pasteSheet, get sheetClip() { return sheetClip; }, setTextStyle, toggleTextFormat, pasteOnSheet, jumpTo,
               get tblEd() { return tblEd; }, startTableEdit, finishTableEdit, openTableDialog, tHitCell, tCellRect, cursorLineKey,
-              get mathEd() { return mathEd; }, alignSelected, nudgeSelected, openTool, closeTool };
+              get mathEd() { return mathEd; }, alignSelected, nudgeSelected, openTool, closeTool, saveFile, openCurveFit };
 boot();
 </script>
 </body>
