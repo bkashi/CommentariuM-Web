@@ -330,7 +330,9 @@ _SAFE_AST_NODES = (
     ast.Tuple, ast.List, ast.Lambda, ast.arguments, ast.arg,
     ast.operator, ast.unaryop, ast.boolop, ast.cmpop,
 )
-_SAFE_PRIVATE_NAMES = frozenset({"_U", "_smath_sum", "_smath_int"})
+# The app's own helpers in generated code. _I / _N / _e_coef are how the solver (_py_to_sympy)
+# writes exact integers, decimals and a coefficient named e; they only exist in its namespace.
+_SAFE_PRIVATE_NAMES = frozenset({"_U", "_smath_sum", "_smath_int", "_I", "_N", "_e_coef"})
 
 
 def _check_safe_name(name, what="name"):
