@@ -702,6 +702,114 @@ def insert_values(pairs_json, x, y):
 
 
 # ----------------------------------------------------------------------------
+# Curve Fit (same logic as the desktop open_curve_fit / _insert_fit_results)
+# ----------------------------------------------------------------------------
+
+_fit = {"cands": [], "ids": [], "result": None}
+
+
+def fit_setup():
+    """Models on the sheet (math boxes with coefficients) and data vectors. Needs sympy."""
+    _recalc()
+    env = _last_env
+    math_items = sorted((it for it in _items if it.get("type") == "math"),
+                        key=lambda it: (int(_item_xy(it)[1]) // 20, _item_xy(it)[0]))
+    cands = fit_model_candidates([_roots[it["_id"]] for it in math_items], env)
+    id_of = {id(_roots[it["_id"]]): it["_id"] for it in math_items}
+    _fit["cands"], _fit["result"] = cands, None
+    _fit["ids"] = [id_of.get(id(c[1])) for c in cands]
+    models = []
+    for (label, root, out_name, expr, fn_args), item_id in zip(cands, _fit["ids"]):
+        names = sorted((sym.name for sym in expr.free_symbols), key=lambda n: (n.lower(), n))
+        xv = fn_args[0] if fn_args and fn_args[0] in names else ("x" if "x" in names else names[0])
+        sheet = {}
+        for n in names:   # coefficients that already have a number on the sheet
+            v = env.get(n)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and not (n == "e" and v == math.e):
+                sheet[n] = format_number(float(v))
+        models.append({"label": label, "id": item_id, "names": names, "xvar": xv, "sheet": sheet,
+                       "trig": bool(expr.has(__import__("sympy").sin) or expr.has(__import__("sympy").cos))})
+    vecs = [[n, len(env[n])] for n in fit_data_vectors(env)]
+    return json.dumps({"models": models, "vectors": vecs}, ensure_ascii=False)
+
+
+def fit_run(req_json):
+    """Fit. req: model (index), xvar, params [names], guesses [texts], xdata, ydata. Needs numpy + scipy."""
+    req = json.loads(req_json)
+    env = _last_env
+    cand = _fit["cands"][int(req["model"])]
+    params, guesses, fixed = [], [], {}
+    for n, g in zip(req.get("params", []), req.get("guesses", [])):
+        try:
+            guesses.append(float(safe_eval(str(g).replace("^", "**"), {"__builtins__": {}}, {"pi": math.pi, "e": math.e})))
+        except Exception:
+            return json.dumps({"error": f"The start value of {n} is not a number."})
+        params.append(n)
+    for n in [sym.name for sym in cand[3].free_symbols]:
+        if n not in params and n != req["xvar"] and isinstance(env.get(n), (int, float)):
+            fixed[n] = float(env[n])
+    try:
+        res = run_curve_fit(cand[3], req["xvar"], params, guesses, fixed, env.get(req["xdata"]), env.get(req["ydata"]))
+    except SolveError as exc:
+        return json.dumps({"error": str(exc)})
+    except Exception as exc:  # noqa: BLE001
+        return json.dumps({"error": f"The fit failed: {exc}"})
+    res.update(model=int(req["model"]), xvar=req["xvar"], xdata=req["xdata"], ydata=req["ydata"])
+    _fit["result"] = res
+    fin = lambda v: v if isinstance(v, float) and math.isfinite(v) else None
+    return json.dumps({"values": res["values"], "errors": {k: fin(v) for k, v in res["errors"].items()},
+                       "r2": fin(res["r2"]), "rmse": fin(res["rmse"]), "n": res["n"], "improved": res["improved"]})
+
+
+def fit_insert(want_fn, want_plot, below_y):
+    """Write the fitted coefficients under the model box (pushing what is below down), optionally
+    the fitted function and a plot of data + fit. Returns {view, ids}."""
+    res = _fit["result"]
+    if res is None:
+        return json.dumps({"error": "Fit first."})
+    label, root, out_name, expr, fn_args = _fit["cands"][res["model"]]
+    model_id = _fit["ids"][res["model"]]
+    model = next((it for it in _items if it["_id"] == model_id), None)
+    x = model.get("x", 60) if model else 60
+    seqs = [(build_value_seq(n, v), 40) for n, v in res["values"].items()]
+    fit_name = None
+    if want_fn or want_plot:
+        fit_name = f"{out_name}_fit" if "_" not in out_name else f"{out_name}fit"
+        taken, base, k = set(_last_env), fit_name, 2
+        while fit_name in taken:
+            fit_name = f"{base}{k}"
+            k += 1
+        seqs.append((build_function_seq(fit_name, [res["xvar"]], expr), 60))
+    top = int(round((below_y + 10) / 10.0) * 10)
+    plot_h = PLOT_DEFAULTS["height"] + 30 if (want_plot and fit_name) else 0
+    total = sum(h for _s, h in seqs) + plot_h
+    for o in [o for o in _items if _item_xy(o)[1] >= top]:   # make room
+        x0, y0 = _item_xy(o)
+        move_item(o["_id"], x0, y0 + total)
+    ids, y = [], top
+    for seq, h in seqs:
+        nid = _new_id()
+        _items.append({"_id": nid, "type": "math", "x": x, "y": y})
+        _roots[nid] = seq
+        ids.append(nid)
+        y += h
+    if plot_h:
+        x0, x1 = res["x_range"]
+        y0, y1 = res["y_range"]
+        dx, dy = (x1 - x0) * 0.08 or 1.0, (y1 - y0) * 0.12 or 1.0
+        nid = _new_id()
+        it = {"_id": nid, "type": "plot", "x": (794 - PLOT_DEFAULTS["width"]) // 2, "y": y}
+        it.update({k: (dict(v) if isinstance(v, dict) else v) for k, v in PLOT_DEFAULTS.items()})
+        it.update(title=f"Curve fit of {res['ydata']} vs {res['xdata']}", func_expr=fit_name,
+                  discrete_data=f"{res['xdata']}, {res['ydata']}", x_title=res["xdata"], y_title=res["ydata"],
+                  x_min=float(f"{x0 - dx:.4g}"), x_max=float(f"{x1 + dx:.4g}"),
+                  y_min=float(f"{y0 - dy:.4g}"), y_max=float(f"{y1 + dy:.4g}"))
+        _items.append(it)
+        ids.append(nid)
+    return json.dumps({"view": json.loads(view()), "ids": ids})
+
+
+# ----------------------------------------------------------------------------
 # Linear text <-> math tree  (stand-in for the 2D editor in this first version)
 #   P = 4'kW        t = Q/P = 'h      c_p = 4.18'kJ/('kg*'K)
 #   x^2   sqrt(x)   (a+b)/c   x_{in}   rho  (Greek names)   q == h*A*(T_s - T_a)
@@ -837,7 +945,7 @@ def text_to_nodes(text):
                 items.append({"t": "char", "v": tok})
                 pos[0] += 2
                 last_operand = []
-            elif c in "+-=<>,≤≥≠":
+            elif c in "+-=<>,≤≥≠[]":   # [ ] hold vectors: [1, 2, 3]
                 items.append({"t": "char", "v": c})
                 pos[0] += 1
                 last_operand = []
