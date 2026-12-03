@@ -377,7 +377,7 @@ const THEMES = {
     text: [0.89,0.90,0.92], muted_text: [0.60,0.64,0.70], operator: [0.47,0.74,0.98], result: [0.47,0.85,0.56],
     error: [0.98,0.47,0.47], placeholder_fill: [0.31,0.34,0.38], placeholder_border: [0.55,0.60,0.68],
     box_selected_border: [0.42,0.67,0.92], box_editing_border: [0.47,0.75,0.99], cursor: [0.98,0.78,0.30],
-    unit: [0.80,0.63,0.98], page_border: [0.55,0.60,0.67], box_editing_bg: [0.28,0.30,0.34,0.94], link: [0.50,0.72,1.00], equation: [1.00,0.66,0.30] },
+    unit: [0.80,0.63,0.98], page_border: [0.55,0.60,0.67], box_editing_bg: [0.28,0.30,0.34,0.94], link: [0.50,0.72,1.00], equation: [1.00,0.66,0.30], drawing_bg: [0.19,0.21,0.24] },
 };
 THEMES.print = Object.assign({}, THEMES.light, { canvas_bg: [0.99,0.99,0.98], placeholder_fill: [0.90,0.92,0.96] });
 const TEXT_STYLES = {
@@ -2333,7 +2333,7 @@ async function showItemMenu(it, x, y, cell) {
   if (it.type === "drawing") {
     const ed = drawEd && drawEd.id === it.id, has = ed && drawSelected().length > 0;
     entries.push({ label: ed ? "Done Drawing" : "Edit Drawing", action: () => ed ? finishDrawEdit() : startDrawEdit(it) });
-    entries.push({ label: (it.background ? "☑" : "☐") + " Background (white)", action: () => {
+    entries.push({ label: (it.background ? "☑" : "☐") + " Background", action: () => {
       if (ed) { drawEd.background = !drawEd.background; buildStrip(); syncDrawing(); }
       else { pushUndo(); applyView(JSON.parse(web.set_drawing(it.id, JSON.stringify({ background: !it.background })))); } } });
     entries.push({ label: "Insert Picture from File…", action: () => { if (!ed) startDrawEdit(it); $("drawFile").click(); } });
@@ -2649,7 +2649,7 @@ const DRAW_IMAGE_MAX_PX = 1600, TRANSPARENT_TOL = 24;
 const drawFillKey = v => v === true ? "outline" : (v === "outline" || DRAW_FILL_COLORS[v]) ? v : false;
 const drawFillLight = s => ("fill_light" in s) ? !!s.fill_light : s.fill === true;
 const drawColorRgb = (name, th) => DRAW_COLORS[name] || th.text;
-const drawBgRgb = th => (th.text[0] + th.text[1] + th.text[2]) / 3 > 0.5 ? [0, 0, 0] : [1, 1, 1];
+const drawBgRgb = th => th.drawing_bg || ((th.text[0] + th.text[1] + th.text[2]) / 3 > 0.5 ? [0, 0, 0] : [1, 1, 1]);   // white on light paper and in print
 const drawWidthKey = w => DRAW_WIDTHS.reduce((a, b) => Math.abs(b[2] - w) < Math.abs(a[2] - w) ? b : a)[0];
 const clone = o => JSON.parse(JSON.stringify(o));
 let drawEd = null;   // drawing being edited: { id, shapes, tool, color, fill, fillLight, width, head, sel, op, … }
