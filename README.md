@@ -35,7 +35,8 @@ A three-minute video tour is in [`docs/CommentariuM Quick Tour.mp4`](docs/Commen
 
 ### Units
 - Type an apostrophe and a unit after a number: `5'kW`, `2.5'mm`, `20'°C`.
-- Compound units stay together: `10'm/s`, `9.81'm/s^2`, `0.5'W/(m*K)` give the number times the unit fraction.
+- Compound units stay together: `10'm/s`, `9.81'm/s^2`, `25'W/(m^2*K)` give the number times the unit fraction; after the `/`, every name
+  in the bottom is a unit, no extra `'` needed.
 - Results are shown in the best-matching unit (W, J, Pa, W/(m·K) …). Put a unit after the final `=` to choose it:
   `E = P*t = 'kWh`.
 - Unit mismatches are reported on the sheet.

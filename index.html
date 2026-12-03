@@ -1488,6 +1488,13 @@ function tryConvertWord() {   // sqrt, root, sum, int and Greek names become sym
   if (Object.prototype.hasOwnProperty.call(GREEK, word)) { cut(); insChar(GREEK[word]); return true; }
   return false;
 }
+function unitPower(seq) {   // the power of a unit, holding only a number so far (m^2, s^-1)
+  const p = seq && seq.parentNode;
+  if (!p || p.t !== "sup" || seq !== p.exp || !seq.items.length || !p.parentSeq) return false;
+  const i = p.parentSeq.items.indexOf(p);
+  return i > 0 && p.parentSeq.items[i - 1].t === "unit" &&
+         seq.items.every(n => n.t === "char" && /^[0-9.\-]$/.test(n.v));
+}
 function inUnitDen(seq) {   // the bottom of a fraction whose top is units only (or brackets inside it)
   const p = seq && seq.parentNode;
   if (!p) return false;
@@ -1653,6 +1660,15 @@ function mathKey(ev) {
   } else if (key === "Backspace" && e.idx > 0 && e.seq.items[e.idx - 1].t === "unit") {
     const u = e.seq.items[e.idx - 1];   // Backspace into a unit edits it again
     u.v = u.v.slice(0, -1); e.unitEntry = u; return "edit";
+  }
+  // a unit's power (m^2|): * / ) leave the power, so the units carry on (W/(m^2*K))
+  if (["*", "·", "/", ")"].includes(ch) && unitPower(e.seq)) {
+    const sup = e.seq.parentNode; e.seq = sup.parentSeq; e.idx = e.seq.items.indexOf(sup) + 1;
+  }
+  // in the bottom of a unit fraction, a letter after ( or · starts the next unit: W/(m·K)
+  if (ch && /^\p{L}$/u.test(ch) && inUnitDen(e.seq) &&
+      (e.idx === 0 || (e.seq.items[e.idx - 1].t === "char" && e.seq.items[e.idx - 1].v === "·"))) {
+    insUnit(""); mathEd.unitEntry.v = ch; return "edit";
   }
   if (ch === "'") { tryConvertWord(); insUnit(""); return "edit"; }
   switch (key) {
