@@ -202,7 +202,7 @@
 </head>
 <body>
 <header>
-  <div class="brand" title="CommentariuM">Commentari<span>uM</span></div>
+  <div class="brand" title="CommentariuM"><span>C</span>ommentariu<span>M</span></div>
   <button id="mFile" title="New, open, save, PDF, samples">File ▾</button>
   <button id="mInsert" title="Text, table, plot, drawing, picture">Insert ▾</button>
   <button id="mView" title="Zoom, grid, themes, page layout, panes">View ▾</button>
@@ -370,14 +370,14 @@ const THEMES = {
     text: [0.10,0.12,0.16], muted_text: [0.48,0.53,0.60], operator: [0.05,0.35,0.75], result: [0.08,0.52,0.22],
     error: [0.80,0.15,0.15], placeholder_fill: [0.80,0.82,0.86], placeholder_border: [0.55,0.62,0.72],
     box_selected_border: [0.15,0.48,0.82], box_editing_border: [0.10,0.42,0.85], cursor: [0.85,0.15,0.15],
-    unit: [0.50,0.18,0.64], page_border: [0.52,0.56,0.62], box_editing_bg: [0.91,0.91,0.90,0.92], link: [0.10,0.37,0.71] },
+    unit: [0.50,0.18,0.64], page_border: [0.52,0.56,0.62], box_editing_bg: [0.91,0.91,0.90,0.92], link: [0.10,0.37,0.71], equation: [0.80,0.36,0.02] },
   // dim dark (the default): slate-grey paper, not black
   dark: { canvas_bg: [0.25,0.27,0.30], grid_minor: [0.285,0.305,0.34], grid_major: [0.34,0.37,0.42],
     margin_guide: [0.42,0.47,0.54], title_text: [0.95,0.96,0.98], heading_text: [0.56,0.77,0.97],
     text: [0.89,0.90,0.92], muted_text: [0.60,0.64,0.70], operator: [0.47,0.74,0.98], result: [0.47,0.85,0.56],
     error: [0.98,0.47,0.47], placeholder_fill: [0.31,0.34,0.38], placeholder_border: [0.55,0.60,0.68],
     box_selected_border: [0.42,0.67,0.92], box_editing_border: [0.47,0.75,0.99], cursor: [0.98,0.78,0.30],
-    unit: [0.80,0.63,0.98], page_border: [0.55,0.60,0.67], box_editing_bg: [0.28,0.30,0.34,0.94], link: [0.50,0.72,1.00] },
+    unit: [0.80,0.63,0.98], page_border: [0.55,0.60,0.67], box_editing_bg: [0.28,0.30,0.34,0.94], link: [0.50,0.72,1.00], equation: [1.00,0.66,0.30] },
 };
 THEMES.print = Object.assign({}, THEMES.light, { canvas_bg: [0.99,0.99,0.98], placeholder_fill: [0.90,0.92,0.96] });
 const TEXT_STYLES = {
@@ -672,7 +672,8 @@ function drawNode(ctx, n, x, base, scale, th, prev) {
     case "char": {
       const italic = tokIsLetter(n.v), txt = charDisplay(n);
       const l = mkLayout(txt, scale, italic, n.v === "==");
-      ctx.fillStyle = rgb(isOperator(n) ? th.operator : th.text);
+      // the '=' of an equation (==) is bold and in its own colour, unlike a definition's '='
+      ctx.fillStyle = rgb(n.v === "==" ? (th.equation || th.operator) : isOperator(n) ? th.operator : th.text);
       showLayout(ctx, l, txt, x, base - l.asc);
       if (tokHasDot(n.v)) {
         const g = dotGeom(l, scale, italic);
