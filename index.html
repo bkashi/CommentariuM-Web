@@ -57,6 +57,10 @@
   #pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 16px 60px; }
   .page { position: relative; box-shadow: 0 2px 10px rgba(0,0,0,.25); background: #e6e6e3; }
   .page canvas { display: block; }
+  #pages.continuous { gap: 0; }   /* one continuous page: the A4 tiles join without gaps */
+  #pages.continuous .page { box-shadow: -6px 0 8px -6px rgba(0,0,0,.3), 6px 0 8px -6px rgba(0,0,0,.3); }
+  #pages.continuous .page:first-child { box-shadow: 0 -2px 8px -2px rgba(0,0,0,.25), -6px 0 8px -6px rgba(0,0,0,.3), 6px 0 8px -6px rgba(0,0,0,.3); }
+  #pages.continuous .page:last-child { box-shadow: 0 2px 10px rgba(0,0,0,.25); }
   #editor { position: absolute; z-index: 5; display: none; }
   #editor textarea { display: block; width: 100%; border: none; background: transparent; padding: 0; margin: 0;
            outline: none; resize: none; overflow: hidden; white-space: pre-wrap; caret-color: #d92626; }
@@ -144,6 +148,23 @@
   .sw.none { background: linear-gradient(to top right, transparent 45%, #c33 45%, #c33 55%, transparent 55%); }
   #drawText { position: absolute; z-index: 7; display: none; min-width: 90px; border: 1px dashed var(--accent);
            background: rgba(255,255,255,.92); padding: 0 2px; outline: none; }
+  /* dim dark theme: desk, panes and in-place editors follow the page */
+  body.dark { --desk: #24272c; }
+  body.dark #desk, body.dark #side, body.dark #symPane { color-scheme: dark; scrollbar-color: #4f5661 #2a2e34; }   /* dark scrollbars */
+  body.dark .page { background: #33383f; }
+  body.dark #side, body.dark #symPane { background: #2a2e34; color: #dfe3e8; border-color: #3d434c; }
+  body.dark #side h3, body.dark #symPane h3 { background: #31363d; border-color: #3d434c; }
+  body.dark #side .figs { border-color: #3d434c; }
+  body.dark #side .row:hover { background: #363c45; } body.dark #side .row.sel { background: #2f4a6b; }
+  body.dark #side .row .badge, body.dark #side .empty { color: #9aa3b0; }
+  body.dark #symPane .sec b { color: #aab3bf; }
+  body.dark #symPane button { background: #353a42; color: #e6e9ee; border-color: #4a515d; }
+  body.dark #symPane button:hover { background: #3f4a5a; border-color: #6f8fb8; }
+  body.dark #symPane button.unit { color: #cfa3f9; }
+  body.dark #cellInput { background: #33383f; }
+  body.dark #drawText { background: rgba(51,56,63,.95); color: #e4e7eb; }
+  body.dark #editor .hint { background: rgba(42,46,52,.95); color: #dfe3e8; }
+  body.dark #editor textarea { caret-color: #f9c74f; }
   @media print {
     @page { size: A4; margin: 0; }
     header, footer, #editor, #menu, #menu2, #help, #loading, #plotDlg, #tblDlg, #toolDlg, #saveDlg, #drawStrip, #drawText, #side, #cellInput, #symPane { display: none !important; }
@@ -185,6 +206,8 @@
   <div class="sep"></div>
   <button id="bZoomOut" title="Zoom out">−</button>
   <button id="bZoomIn" title="Zoom in">+</button>
+  <button id="bTheme" title="Dark / light page (printing is always on white)"><svg width="16" height="16" viewBox="0 0 16 16" style="vertical-align:-3px"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button>
+  <button id="bCont" title="One continuous page: no page breaks on screen (printing still uses A4 pages)"><svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-4px"><path d="M2 1v16M12 1v16M2 1h10"/><path d="M4.5 6h5M4.5 9h5M4.5 12h5" stroke-width="1.2"/></svg></button>
   <button id="bPrint" title="Print, or save as PDF from the print dialog">PDF</button>
   <button id="bSide" title="Show / hide the contents pane (Table of Contents, List of Figures)">☰</button>
   <button id="bSym" title="Show / hide the math symbols pane">Σ</button>
@@ -322,7 +345,14 @@ const THEMES = {
     text: [0.10,0.12,0.16], muted_text: [0.48,0.53,0.60], operator: [0.05,0.35,0.75], result: [0.08,0.52,0.22],
     error: [0.80,0.15,0.15], placeholder_fill: [0.84,0.86,0.90], placeholder_border: [0.55,0.62,0.72],
     box_selected_border: [0.15,0.48,0.82], box_editing_border: [0.10,0.42,0.85], cursor: [0.85,0.15,0.15],
-    unit: [0.50,0.18,0.64], page_border: [0.52,0.56,0.62], box_editing_bg: [0.94,0.94,0.93,0.92] },
+    unit: [0.50,0.18,0.64], page_border: [0.52,0.56,0.62], box_editing_bg: [0.94,0.94,0.93,0.92], link: [0.10,0.37,0.71] },
+  // dim dark (the default): slate-grey paper, not black
+  dark: { canvas_bg: [0.20,0.22,0.25], grid_minor: [0.235,0.255,0.29], grid_major: [0.29,0.32,0.37],
+    margin_guide: [0.36,0.41,0.48], title_text: [0.95,0.96,0.98], heading_text: [0.56,0.77,0.97],
+    text: [0.89,0.90,0.92], muted_text: [0.60,0.64,0.70], operator: [0.47,0.74,0.98], result: [0.47,0.85,0.56],
+    error: [0.98,0.47,0.47], placeholder_fill: [0.26,0.29,0.33], placeholder_border: [0.50,0.55,0.63],
+    box_selected_border: [0.42,0.67,0.92], box_editing_border: [0.47,0.75,0.99], cursor: [0.98,0.78,0.30],
+    unit: [0.80,0.63,0.98], page_border: [0.50,0.55,0.62], box_editing_bg: [0.23,0.25,0.29,0.94], link: [0.50,0.72,1.00] },
 };
 THEMES.print = Object.assign({}, THEMES.light, { canvas_bg: [0.99,0.99,0.98], placeholder_fill: [0.90,0.92,0.96] });
 const TEXT_STYLES = {
@@ -835,10 +865,11 @@ function drawItem(ctx, it, th, forPrint) {
       break;
     }
     case "link": {
-      ctx.fillStyle = "#1a5fb4"; ctx.font = it.linkLay.font;
+      const lc = rgb(th.link || [0.10,0.37,0.71]);
+      ctx.fillStyle = lc; ctx.font = it.linkLay.font;
       const txt = it.text || it.url || "link";
       ctx.fillText(txt, 6, 4 + it.linkLay.fa);
-      stroke(ctx, "#1a5fb4", 1, () => { ctx.moveTo(6, 4 + it.linkLay.fa + 2.5); ctx.lineTo(6 + it.linkLay.width, 4 + it.linkLay.fa + 2.5); });
+      stroke(ctx, lc, 1, () => { ctx.moveTo(6, 4 + it.linkLay.fa + 2.5); ctx.lineTo(6 + it.linkLay.width, 4 + it.linkLay.fa + 2.5); });
       break;
     }
     default: {
@@ -846,7 +877,7 @@ function drawItem(ctx, it, th, forPrint) {
       const pic = it.type === "image" ? pictureImage(it.png_b64, it.transparent) : null;
       if (pic) ctx.drawImage(pic, 4, 4, iw, ih);
       else if (it.type !== "image" || !it.png_b64) {   // nothing to show (yet)
-        ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fillRect(4, 4, iw, ih);
+        ctx.fillStyle = rgb(th.placeholder_fill); ctx.fillRect(4, 4, iw, ih);
         ctx.strokeStyle = rgb(th.placeholder_border); ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
         ctx.strokeRect(4.5, 4.5, iw - 1, ih - 1); ctx.setLineDash([]);
         const t1 = it.type === "plot" ? "Plot" : it.type === "drawing" ? "Drawing" : "Picture";
@@ -1030,7 +1061,7 @@ function drawPlot(ctx, it, th, forPrint) {
 // ============================================================================
 // Pages
 // ============================================================================
-const state = { multi: [], band: null, nextStyle: "normal", items: [], numPages: 1, sel: 0, cursor: null, zoom: 1, theme: "light", printing: false,
+const state = { multi: [], band: null, nextStyle: "normal", items: [], numPages: 1, sel: 0, cursor: null, zoom: 1, theme: "dark", printing: false,
                 editing: null, fileName: "Untitled", fileHandle: null, undo: [], dirty: false };
 const pagesEl = document.getElementById("pages");
 let pageCanvases = [];
@@ -1063,7 +1094,7 @@ function drawAll() {
     const ctx = c.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = rgb(th.canvas_bg); ctx.fillRect(0, 0, A4_W, A4_H);
-    if (!state.printing) drawGrid(ctx, th);
+    if (!state.printing) drawGrid(ctx, th, p, p === pageCanvases.length - 1);
     ctx.translate(0, -p * A4_H);
     ctx.textBaseline = "alphabetic";
     for (const it of sorted) {
@@ -1077,7 +1108,8 @@ function drawAll() {
         const editingNow = state.editing || mathEd || drawEd || tblEd;
         ctx.save(); ctx.strokeStyle = rgb(editingNow ? th.box_editing_border : th.box_selected_border);
         ctx.lineWidth = 1.2; if (!editingNow) ctx.setLineDash([4, 3]);
-        ctx.strokeRect(sel.x + 0.6, sel.y + 0.6, sel.w - 1.2, sel.h - 1.2); ctx.restore();
+        const o = sel.boxed ? -3.5 : 0.6;   // a boxed equation: outside its frame, or the frame hides it
+        ctx.strokeRect(sel.x + o, sel.y + o, sel.w - 2 * o, sel.h - 2 * o); ctx.restore();
       }
       if (state.band) {
         const b = state.band, c = th.box_selected_border;
@@ -1098,18 +1130,30 @@ function drawAll() {
   if (tblEd) placeCellInput();
   updateStyleUI();
 }
-function drawGrid(ctx, th) {
+function drawGrid(ctx, th, p = 0, last = true) {
+  // continuous page: the grid follows sheet coordinates so it runs on across the tile joins
+  const y0 = state.continuous ? p * A4_H : 0;
+  const first = step => (Math.ceil(y0 / step) * step) - y0;
   ctx.save(); ctx.lineWidth = 1;
   ctx.strokeStyle = rgb(th.grid_minor); ctx.beginPath();
   for (let x = 0; x < A4_W; x += MINOR_GRID) if (x % MAJOR_GRID) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, A4_H); }
-  for (let y = 0; y < A4_H; y += MINOR_GRID) if (y % MAJOR_GRID) { ctx.moveTo(0, y + .5); ctx.lineTo(A4_W, y + .5); }
+  for (let y = first(MINOR_GRID); y < A4_H; y += MINOR_GRID) if ((y + y0) % MAJOR_GRID) { ctx.moveTo(0, y + .5); ctx.lineTo(A4_W, y + .5); }
   ctx.stroke();
   ctx.strokeStyle = rgb(th.grid_major); ctx.beginPath();
   for (let x = 0; x < A4_W; x += MAJOR_GRID) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, A4_H); }
-  for (let y = 0; y < A4_H; y += MAJOR_GRID) { ctx.moveTo(0, y + .5); ctx.lineTo(A4_W, y + .5); }
+  for (let y = first(MAJOR_GRID); y < A4_H; y += MAJOR_GRID) { ctx.moveTo(0, y + .5); ctx.lineTo(A4_W, y + .5); }
   ctx.stroke();
   ctx.strokeStyle = rgb(th.margin_guide); ctx.setLineDash([5, 5]);
-  ctx.strokeRect(PAGE_MARGIN + .5, PAGE_MARGIN + .5, A4_W - 2 * PAGE_MARGIN - 1, A4_H - 2 * PAGE_MARGIN - 1);
+  if (!state.continuous)
+    ctx.strokeRect(PAGE_MARGIN + .5, PAGE_MARGIN + .5, A4_W - 2 * PAGE_MARGIN - 1, A4_H - 2 * PAGE_MARGIN - 1);
+  else {   // side margins all the way down; top margin on the first tile only
+    const top = p === 0 ? PAGE_MARGIN + .5 : 0, bot = last ? A4_H - PAGE_MARGIN - .5 : A4_H;
+    ctx.beginPath();
+    ctx.moveTo(PAGE_MARGIN + .5, top); ctx.lineTo(PAGE_MARGIN + .5, bot);
+    ctx.moveTo(A4_W - PAGE_MARGIN - .5, top); ctx.lineTo(A4_W - PAGE_MARGIN - .5, bot);
+    if (p === 0) { ctx.moveTo(PAGE_MARGIN + .5, top); ctx.lineTo(A4_W - PAGE_MARGIN - .5, top); }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -1680,7 +1724,7 @@ function mathEnter() {   // like the desktop: go to the box below, or start a ne
   const pageIdx = Math.floor(e.y / A4_H), usable = (pageIdx + 1) * A4_H - PAGE_MARGIN - 28;
   const empty = !e.root.items.length;
   let ny = empty ? e.y + MINOR_GRID : Math.round((e.y + h + 10) / 10) * 10;
-  if (ny > usable) ny = Math.round(((pageIdx + 1) * A4_H + PAGE_MARGIN + 10) / 10) * 10;
+  if (ny > usable && !state.continuous) ny = Math.round(((pageIdx + 1) * A4_H + PAGE_MARGIN + 10) / 10) * 10;
   if (empty) {
     e.y = ny;
     if (e.id) applyView(JSON.parse(web.move_item(e.id, e.x, ny))); else relayoutAll();
@@ -3450,6 +3494,24 @@ function setSideVisible(on) {
   placeEditor(); if (drawEd) placeStrip();
 }
 $("bSide").onclick = () => setSideVisible($("side").classList.contains("hidden"));
+function setContinuous(on, redraw = true) {   // one continuous page (a view option, remembered by the browser)
+  state.continuous = on;
+  pagesEl.classList.toggle("continuous", on);
+  $("bCont").classList.toggle("on", on);
+  try { localStorage.setItem("cm-web-continuous", on ? "1" : "0"); } catch (e) {}
+  if (redraw) drawAll();
+}
+$("bCont").onclick = () => setContinuous(!state.continuous);
+function setTheme(name, redraw = true) {   // "dark" (default) or "light"; remembered by the browser
+  state.theme = THEMES[name] ? name : "dark";
+  document.body.classList.toggle("dark", state.theme === "dark");
+  $("bTheme").classList.toggle("on", state.theme === "dark");
+  try { localStorage.setItem("cm-web-theme", state.theme); } catch (e) {}
+  if (redraw) drawAll();
+}
+$("bTheme").onclick = () => setTheme(state.theme === "dark" ? "light" : "dark");
+try { setTheme(localStorage.getItem("cm-web-theme") || "dark", false); } catch (e) { setTheme("dark", false); }
+try { if (localStorage.getItem("cm-web-continuous") === "1") setContinuous(true, false); } catch (e) {}
 (() => {
   let on = innerWidth >= 1150;
   try { const v = localStorage.getItem("cm-web-side"); if (v !== null) on = v === "1"; } catch (e) {}
