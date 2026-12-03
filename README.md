@@ -51,7 +51,7 @@ A three-minute video tour is in [`docs/CommentariuM Quick Tour.mp4`](docs/Commen
 - Pictures pasted from the clipboard or inserted from a file, resized with their grips.
 - Drawings: lines, arrows, rectangles, ellipses, triangles, arcs, text, electrical symbols and pictures, with outline,
   fill and thickness. Drawings can be resized and cropped.
-- Headings and figures are numbered automatically. The Contents pane (☰) lists the headings and figures; click one
+- Headings and figures are numbered automatically. The Contents pane (View ▾) lists the headings and figures; click one
   to jump to it.
 
 ### Engineering tools (Tools ▾)
@@ -64,10 +64,10 @@ A three-minute video tour is in [`docs/CommentariuM Quick Tour.mp4`](docs/Commen
 The theory behind the thermal tools is in [`docs/`](docs).
 
 ### Worksheet
-- A4 pages on graph paper (the grid can be hidden), or one continuous page (toolbar buttons).
+- A4 pages on graph paper (the grid can be hidden), or one continuous page (View ▾).
 - Separate dark / light switches for the paper and for the interface (both dark by default); printing is always
   on white paper.
-- Math Symbols pane (Σ) with structures, units, operators, functions and Greek letters.
+- Math Symbols pane (View ▾) with structures, units, operators, functions and Greek letters.
 - Select several objects with Shift-click or by dragging a box on empty paper; move, align, copy and paste them,
   also between browser tabs.
 - Undo, zoom, and Print / save as PDF from the browser's print dialog.
@@ -81,8 +81,9 @@ The theory behind the thermal tools is in [`docs/`](docs).
 2. Click on the page and type `P = 2.5'kW`, then Enter.
 3. Type `t = 90'min`, Enter, then `E = P*t = 'kWh`. The result appears as **3.75 kWh**.
 4. Right-click an equation such as `q == h*(T_s - T_a)` and choose **Solve for → T_s**.
-5. Use the toolbar for text, tables, plots and drawings, and **Tools ▾** for the engineering calculators.
-6. Press **?** in the toolbar for the typing help, or open one of the **Samples**.
+5. Use **Insert ▾** for text, tables, plots, drawings and pictures, and **Tools ▾** for the engineering calculators.
+   **File ▾** has open, save and PDF; **View ▾** has zoom, grid, themes and the side panes.
+6. Press **?** in the toolbar for the typing help, or open one of the samples (**File ▾ → Samples**).
 
 ## Keyboard shortcuts
 
@@ -100,7 +101,23 @@ The theory behind the thermal tools is in [`docs/`](docs).
 
 ## Example worksheets
 
-Open them from **Samples…** in the toolbar:
+Open them from **File ▾ → Samples**:
 - `docs/Feature Tour.json`: a one-page tour of the main features.
 - `docs/finned heat exchanger model.json`
 - `docs/curve fitting to data.json`
+
+## Running it locally
+
+The site is static files only. To run your own copy, serve the project folder and open it:
+
+```bash
+python3 -m http.server 8000      # then open http://localhost:8000/
+```
+
+`index.html` is the app. It loads the calculation core from `CommentariuM.py` and the glue code from
+`web/commentarium_web.py`.
+
+## Desktop version
+
+`CommentariuM.py` is also a desktop app (Python 3 + GTK 3), shown as "CommentariuM Desktop". It is no longer developed;
+the browser version is the one to use.

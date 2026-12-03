@@ -20,7 +20,7 @@
   header .brand span { color: var(--accent); }
   header button, header select { background: #3a404a; color: var(--bar-text); border: 1px solid #4a515d;
            border-radius: 5px; padding: 4px 7px; font: inherit; cursor: pointer; }
-  header #bSample { width: 96px; } header #bStyle { width: 98px; }
+  header #bStyle { width: 98px; }
   header button:hover { background: #474e5a; }
   header button:disabled { opacity: .45; cursor: default; }
   header button.on { background: var(--accent); border-color: var(--accent); }
@@ -73,6 +73,9 @@
   #menu, #menu2 { position: fixed; z-index: 20; display: none; background: var(--menu-bg); color: var(--menu-text);
           border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.3); padding: 4px 0; min-width: 180px; }
   #menu2 { z-index: 21; min-width: 150px; }
+  #menu div.msep, #menu2 div.msep { height: 1px; padding: 0; margin: 4px 0; background: rgba(128,128,128,.3); cursor: default; }
+  #menu div.haskey, #menu2 div.haskey { display: flex; gap: 24px; }
+  #menu .mkey, #menu2 .mkey { margin-left: auto; opacity: .55; font-size: 12px; }
   #menu div, #menu2 div { padding: 5px 14px; cursor: pointer; white-space: nowrap; }
   #menu div:hover, #menu2 div:hover, #menu div.open { background: var(--menu-hover); }
   #menu div.head, #menu2 div.head { color: #777; cursor: default; font-size: 12px; }
@@ -200,41 +203,40 @@
 <body>
 <header>
   <div class="brand" title="CommentariuM">Commentari<span>uM</span></div>
-  <button id="bNew" title="New worksheet">New</button>
-  <button id="bOpen" title="Open a worksheet (.json) — Ctrl+O">Open…</button>
-  <button id="bSave" title="Save the worksheet (.json) — Ctrl+S (Ctrl+Shift+S: Save As)">Save</button>
-  <select id="bSample" title="Open one of the sample worksheets">
-    <option value="">Samples…</option>
-    <option value="docs/Feature Tour.json">Feature Tour</option>
-    <option value="docs/finned heat exchanger model.json">Finned heat exchanger</option>
-    <option value="docs/curve fitting to data.json">Curve fitting to data</option>
-  </select>
+  <button id="mFile" title="New, open, save, PDF, samples">File ▾</button>
+  <button id="mInsert" title="Text, table, plot, drawing, picture">Insert ▾</button>
+  <button id="mView" title="Zoom, grid, themes, page layout, panes">View ▾</button>
+  <button id="bTools" title="Engineering tools">Tools ▾</button>
   <div class="sep"></div>
   <select id="bStyle" title="Text style: of the selected text boxes, or of the next text box">
     <option value="normal">Normal</option><option value="title">Title</option><option value="subtitle">Subtitle</option>
     <option value="heading1">Heading 1</option><option value="heading2">Heading 2</option><option value="heading3">Heading 3</option>
   </select>
-  <button id="bText" title="Insert a text box (in the style on the left) at the cursor — or type &quot; on the page">Text</button>
   <button id="bBold" title="Bold — Ctrl+B"><b>B</b></button>
   <button id="bUnder" title="Underline — Ctrl+U"><u>U</u></button>
   <button id="bAlignL" title="Align Left: line up the left edges of the selected objects (select two or more)"><svg width="18" height="18" viewBox="0 0 22 22" fill="currentColor" style="vertical-align:-3px"><rect x="2.2" y="2" width="1.6" height="18"/><rect x="5" y="4" width="14" height="3.5"/><rect x="5" y="9.5" width="8" height="3.5"/><rect x="5" y="15" width="11" height="3.5"/></svg></button>
   <button id="bAlignR" title="Align Right: line up the right edges of the selected objects (select two or more)"><svg width="18" height="18" viewBox="0 0 22 22" fill="currentColor" style="vertical-align:-3px"><rect x="18.2" y="2" width="1.6" height="18"/><rect x="3" y="4" width="14" height="3.5"/><rect x="9" y="9.5" width="8" height="3.5"/><rect x="6" y="15" width="11" height="3.5"/></svg></button>
+  <button id="bUndo" title="Undo — Ctrl+Z">Undo</button>
+  <div class="sep"></div>
+  <button id="bHelp" title="How to type math">?</button>
+  <span id="toolbarBtns" hidden>   <!-- the menus click these; their handlers and on/off states live on -->
+  <button id="bNew" title="New worksheet">New</button>
+  <button id="bOpen" title="Open a worksheet (.json) — Ctrl+O">Open…</button>
+  <button id="bSave" title="Save the worksheet (.json) — Ctrl+S (Ctrl+Shift+S: Save As)">Save</button>
+  <button id="bPrint" title="Print, or save as PDF from the print dialog">PDF</button>
+  <button id="bText" title="Insert a text box (in the style on the left) at the cursor — or type &quot; on the page">Text</button>
   <button id="bTable" title="Insert a table at the cursor">Table</button>
   <button id="bPlot" title="Insert a plot at the cursor">Plot</button>
   <button id="bDraw" title="Insert a drawing at the cursor">Drawing</button>
-  <button id="bTools" title="Engineering tools">Tools ▾</button>
-  <button id="bUndo" title="Undo — Ctrl+Z">Undo</button>
-  <div class="sep"></div>
   <button id="bZoomOut" title="Zoom out">−</button>
   <button id="bZoomIn" title="Zoom in">+</button>
   <button id="bGrid" title="Show / hide the graph-paper grid"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" style="vertical-align:-3px"><path d="M1.5 1.5h13v13h-13zM5.8 1.5v13M10.2 1.5v13M1.5 5.8h13M1.5 10.2h13"/></svg></button>
   <button id="bTheme" title="Paper: dark / light page (printing is always on white)"><svg width="14" height="17" viewBox="0 0 14 17" style="vertical-align:-3px"><path d="M1.5 1.5h7.5l3.5 3.5v10.5h-11z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 1.5h5.5v14h-5.5z" fill="currentColor"/></svg></button>
   <button id="bUi" title="Interface: dark / light panes, dialogs and menus"><svg width="16" height="16" viewBox="0 0 16 16" style="vertical-align:-3px"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button>
   <button id="bCont" title="One continuous page: no page breaks on screen (printing still uses A4 pages)"><svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-4px"><path d="M2 1v16M12 1v16M2 1h10"/><path d="M4.5 6h5M4.5 9h5M4.5 12h5" stroke-width="1.2"/></svg></button>
-  <button id="bPrint" title="Print, or save as PDF from the print dialog">PDF</button>
   <button id="bSide" title="Show / hide the contents pane (Table of Contents, List of Figures)">☰</button>
   <button id="bSym" title="Show / hide the math symbols pane">Σ</button>
-  <button id="bHelp" title="How to type math">?</button>
+  </span>
   <div class="file" id="fileName">Untitled</div>
   <input type="file" id="fileInput" accept=".json,application/json" hidden>
 </header>
@@ -2257,11 +2259,13 @@ function fillMenu(el, entries, onSubOpen) {
   el.innerHTML = "";
   for (const en of entries) {
     const d = document.createElement("div");
+    if (en.sep) { d.className = "msep"; el.appendChild(d); continue; }
     d.textContent = en.label;
+    if (en.key) { d.classList.add("haskey"); d.insertAdjacentHTML("beforeend", `<span class="mkey">${en.key}</span>`); }
     if (en.swatch) d.insertAdjacentHTML("afterbegin", swatch(en.swatch) + " ");
-    if (en.head) d.className = "head";
+    if (en.head) d.classList.add("head");
     else if (en.sub) {   // an entry with a submenu: opens beside it on hover (or click)
-      d.className = "sub";
+      d.classList.add("sub");
       d.onmouseenter = d.onclick = () => onSubOpen(d, en.sub);
     } else {
       d.onclick = () => { hideMenu(); en.action(); };
@@ -2407,7 +2411,6 @@ $("saveDlg").addEventListener("keydown", e => {
   e.stopPropagation();
 });
 $("fileInput").onchange = async e => { const f = e.target.files[0]; if (f) loadText(await f.text(), f.name); e.target.value = ""; };
-$("bSample").onchange = e => { if (e.target.value) openSample(e.target.value); e.target.value = ""; };
 $("bText").onclick = () => startEdit("text", 0, "", { at: state.cursor || { x: 60, y: nextFreeY() }, style: state.nextStyle });
 $("bStyle").onchange = e => { setTextStyle(e.target.value); };
 $("bBold").onmousedown = $("bUnder").onmousedown = e => e.preventDefault();   // keep typing in the text box
@@ -4252,6 +4255,40 @@ function toolInsert() {   // the results as 'name = value' boxes at the sheet cu
   msg(`Inserted ${pairs.length} values`);
 }
 toolDlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeTool(); } e.stopPropagation(); });
+// ---- File / Insert / View menus (they click the hidden toolbar buttons, so all behaviour stays in one place) ----
+const clickBtn = id => () => $(id).click();
+const check = on => (on ? "☑ " : "☐ ");
+function toolbarMenu(e, entries) { const r = e.currentTarget.getBoundingClientRect(); menuAt(r.left, r.bottom + 2, entries); }
+$("mFile").onclick = e => toolbarMenu(e, [
+  { label: "New", action: clickBtn("bNew") },
+  { label: "Open…", key: "Ctrl+O", action: clickBtn("bOpen") },
+  { label: "Save", key: "Ctrl+S", action: clickBtn("bSave") },
+  { label: "Save As…", key: "Ctrl+Shift+S", action: () => saveFile(true) },
+  { sep: true },
+  { label: "Print / PDF…", action: clickBtn("bPrint") },
+  { sep: true },
+  { label: "Samples", sub: [
+    { label: "Feature Tour", action: () => openSample("docs/Feature Tour.json") },
+    { label: "Finned heat exchanger", action: () => openSample("docs/finned heat exchanger model.json") },
+    { label: "Curve fitting to data", action: () => openSample("docs/curve fitting to data.json") }] }]);
+$("mInsert").onclick = e => toolbarMenu(e, [
+  { label: "Text", key: '"', action: clickBtn("bText") },
+  { label: "Table", action: clickBtn("bTable") },
+  { label: "Plot", action: clickBtn("bPlot") },
+  { label: "Drawing", action: clickBtn("bDraw") },
+  { label: "Picture from File…", action: () => $("picFile").click() }]);
+$("mView").onclick = e => toolbarMenu(e, [
+  { label: "Zoom In", action: clickBtn("bZoomIn") },
+  { label: "Zoom Out", action: clickBtn("bZoomOut") },
+  { label: `Zoom: ${Math.round(state.zoom * 100)} %`, head: true },
+  { sep: true },
+  { label: check(state.showGrid) + "Grid", action: clickBtn("bGrid") },
+  { label: check(state.continuous) + "One Continuous Page", action: clickBtn("bCont") },
+  { label: check(state.theme === "dark") + "Dark Paper", action: clickBtn("bTheme") },
+  { label: check(state.uiDark) + "Dark Interface", action: clickBtn("bUi") },
+  { sep: true },
+  { label: check(!$("side").classList.contains("hidden")) + "Contents Pane", action: clickBtn("bSide") },
+  { label: check(!$("symPane").classList.contains("hidden")) + "Math Symbols Pane", action: clickBtn("bSym") }]);
 $("bTools").onclick = e => {
   const r = e.currentTarget.getBoundingClientRect();
   menuAt(r.left, r.bottom + 2, [
