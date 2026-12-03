@@ -55,7 +55,7 @@
   #side .row .badge { font: 11px ui-monospace, monospace; color: #6a7380; margin-right: 6px; }
   #side .empty { padding: 10px; color: #6a7380; white-space: normal; }
   #pages { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 16px 60px; }
-  .page { position: relative; box-shadow: 0 2px 10px rgba(0,0,0,.25); background: #e6e6e3; }
+  .page { position: relative; box-shadow: 0 2px 10px rgba(0,0,0,.25); background: #dbdbd9; }
   .page canvas { display: block; }
   #pages.continuous { gap: 0; }   /* one continuous page: the A4 tiles join without gaps */
   #pages.continuous .page { box-shadow: -6px 0 8px -6px rgba(0,0,0,.3), 6px 0 8px -6px rgba(0,0,0,.3); }
@@ -363,12 +363,12 @@ const MATH_FONT = '"Times New Roman", "Liberation Serif", "TeX Gyre Termes", "De
 const UI_FONT = '"Ubuntu", "DejaVu Sans", sans-serif';
 const rgb = a => `rgb(${a.map(v => Math.round(v * 255)).join(",")})`;
 const THEMES = {
-  light: { canvas_bg: [0.90,0.90,0.89], grid_minor: [0.82,0.84,0.87], grid_major: [0.72,0.77,0.83],
-    margin_guide: [0.72,0.78,0.86], title_text: [0.05,0.12,0.24], heading_text: [0.08,0.30,0.62],
+  light: { canvas_bg: [0.86,0.86,0.85], grid_minor: [0.785,0.805,0.835], grid_major: [0.69,0.74,0.80],
+    margin_guide: [0.68,0.74,0.82], title_text: [0.05,0.12,0.24], heading_text: [0.08,0.30,0.62],
     text: [0.10,0.12,0.16], muted_text: [0.48,0.53,0.60], operator: [0.05,0.35,0.75], result: [0.08,0.52,0.22],
-    error: [0.80,0.15,0.15], placeholder_fill: [0.84,0.86,0.90], placeholder_border: [0.55,0.62,0.72],
+    error: [0.80,0.15,0.15], placeholder_fill: [0.80,0.82,0.86], placeholder_border: [0.55,0.62,0.72],
     box_selected_border: [0.15,0.48,0.82], box_editing_border: [0.10,0.42,0.85], cursor: [0.85,0.15,0.15],
-    unit: [0.50,0.18,0.64], page_border: [0.52,0.56,0.62], box_editing_bg: [0.94,0.94,0.93,0.92], link: [0.10,0.37,0.71] },
+    unit: [0.50,0.18,0.64], page_border: [0.52,0.56,0.62], box_editing_bg: [0.91,0.91,0.90,0.92], link: [0.10,0.37,0.71] },
   // dim dark (the default): slate-grey paper, not black
   dark: { canvas_bg: [0.25,0.27,0.30], grid_minor: [0.285,0.305,0.34], grid_major: [0.34,0.37,0.42],
     margin_guide: [0.42,0.47,0.54], title_text: [0.95,0.96,0.98], heading_text: [0.56,0.77,0.97],
