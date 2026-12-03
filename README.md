@@ -65,7 +65,8 @@ The theory behind the thermal tools is in [`docs/`](docs).
 
 ### Worksheet
 - A4 pages on graph paper (the grid can be hidden), or one continuous page (toolbar buttons).
-- Dark (default) and light themes; printing is always on white paper.
+- Separate dark / light switches for the paper and for the interface (both dark by default); printing is always
+  on white paper.
 - Math Symbols pane (Σ) with structures, units, operators, functions and Greek letters.
 - Select several objects with Shift-click or by dragging a box on empty paper; move, align, copy and paste them,
   also between browser tabs.
