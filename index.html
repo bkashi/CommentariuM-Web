@@ -151,7 +151,7 @@
   /* dim dark theme: desk, panes and in-place editors follow the page */
   body.dark { --desk: #24272c; }
   body.dark #desk, body.dark #side, body.dark #symPane { color-scheme: dark; scrollbar-color: #4f5661 #2a2e34; }   /* dark scrollbars */
-  body.dark .page { background: #33383f; }
+  body.dark .page { background: #40454d; }
   body.dark #side, body.dark #symPane { background: #2a2e34; color: #dfe3e8; border-color: #3d434c; }
   body.dark #side h3, body.dark #symPane h3 { background: #31363d; border-color: #3d434c; }
   body.dark #side .figs { border-color: #3d434c; }
@@ -161,8 +161,8 @@
   body.dark #symPane button { background: #353a42; color: #e6e9ee; border-color: #4a515d; }
   body.dark #symPane button:hover { background: #3f4a5a; border-color: #6f8fb8; }
   body.dark #symPane button.unit { color: #cfa3f9; }
-  body.dark #cellInput { background: #33383f; }
-  body.dark #drawText { background: rgba(51,56,63,.95); color: #e4e7eb; }
+  body.dark #cellInput { background: #40454d; }
+  body.dark #drawText { background: rgba(64,69,77,.95); color: #e4e7eb; }
   body.dark #editor .hint { background: rgba(42,46,52,.95); color: #dfe3e8; }
   body.dark #editor textarea { caret-color: #f9c74f; }
   @media print {
@@ -347,12 +347,12 @@ const THEMES = {
     box_selected_border: [0.15,0.48,0.82], box_editing_border: [0.10,0.42,0.85], cursor: [0.85,0.15,0.15],
     unit: [0.50,0.18,0.64], page_border: [0.52,0.56,0.62], box_editing_bg: [0.94,0.94,0.93,0.92], link: [0.10,0.37,0.71] },
   // dim dark (the default): slate-grey paper, not black
-  dark: { canvas_bg: [0.20,0.22,0.25], grid_minor: [0.235,0.255,0.29], grid_major: [0.29,0.32,0.37],
-    margin_guide: [0.36,0.41,0.48], title_text: [0.95,0.96,0.98], heading_text: [0.56,0.77,0.97],
+  dark: { canvas_bg: [0.25,0.27,0.30], grid_minor: [0.285,0.305,0.34], grid_major: [0.34,0.37,0.42],
+    margin_guide: [0.42,0.47,0.54], title_text: [0.95,0.96,0.98], heading_text: [0.56,0.77,0.97],
     text: [0.89,0.90,0.92], muted_text: [0.60,0.64,0.70], operator: [0.47,0.74,0.98], result: [0.47,0.85,0.56],
-    error: [0.98,0.47,0.47], placeholder_fill: [0.26,0.29,0.33], placeholder_border: [0.50,0.55,0.63],
+    error: [0.98,0.47,0.47], placeholder_fill: [0.31,0.34,0.38], placeholder_border: [0.55,0.60,0.68],
     box_selected_border: [0.42,0.67,0.92], box_editing_border: [0.47,0.75,0.99], cursor: [0.98,0.78,0.30],
-    unit: [0.80,0.63,0.98], page_border: [0.50,0.55,0.62], box_editing_bg: [0.23,0.25,0.29,0.94], link: [0.50,0.72,1.00] },
+    unit: [0.80,0.63,0.98], page_border: [0.55,0.60,0.67], box_editing_bg: [0.28,0.30,0.34,0.94], link: [0.50,0.72,1.00] },
 };
 THEMES.print = Object.assign({}, THEMES.light, { canvas_bg: [0.99,0.99,0.98], placeholder_fill: [0.90,0.92,0.96] });
 const TEXT_STYLES = {
