@@ -206,6 +206,7 @@
   <div class="sep"></div>
   <button id="bZoomOut" title="Zoom out">−</button>
   <button id="bZoomIn" title="Zoom in">+</button>
+  <button id="bGrid" title="Show / hide the graph-paper grid"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" style="vertical-align:-3px"><path d="M1.5 1.5h13v13h-13zM5.8 1.5v13M10.2 1.5v13M1.5 5.8h13M1.5 10.2h13"/></svg></button>
   <button id="bTheme" title="Dark / light page (printing is always on white)"><svg width="16" height="16" viewBox="0 0 16 16" style="vertical-align:-3px"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button>
   <button id="bCont" title="One continuous page: no page breaks on screen (printing still uses A4 pages)"><svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.6" style="vertical-align:-4px"><path d="M2 1v16M12 1v16M2 1h10"/><path d="M4.5 6h5M4.5 9h5M4.5 12h5" stroke-width="1.2"/></svg></button>
   <button id="bPrint" title="Print, or save as PDF from the print dialog">PDF</button>
@@ -1135,6 +1136,7 @@ function drawGrid(ctx, th, p = 0, last = true) {
   const y0 = state.continuous ? p * A4_H : 0;
   const first = step => (Math.ceil(y0 / step) * step) - y0;
   ctx.save(); ctx.lineWidth = 1;
+  if (state.showGrid !== false) {
   ctx.strokeStyle = rgb(th.grid_minor); ctx.beginPath();
   for (let x = 0; x < A4_W; x += MINOR_GRID) if (x % MAJOR_GRID) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, A4_H); }
   for (let y = first(MINOR_GRID); y < A4_H; y += MINOR_GRID) if ((y + y0) % MAJOR_GRID) { ctx.moveTo(0, y + .5); ctx.lineTo(A4_W, y + .5); }
@@ -1143,6 +1145,7 @@ function drawGrid(ctx, th, p = 0, last = true) {
   for (let x = 0; x < A4_W; x += MAJOR_GRID) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, A4_H); }
   for (let y = first(MAJOR_GRID); y < A4_H; y += MAJOR_GRID) { ctx.moveTo(0, y + .5); ctx.lineTo(A4_W, y + .5); }
   ctx.stroke();
+  }   // the margin guides stay without the grid
   ctx.strokeStyle = rgb(th.margin_guide); ctx.setLineDash([5, 5]);
   if (!state.continuous)
     ctx.strokeRect(PAGE_MARGIN + .5, PAGE_MARGIN + .5, A4_W - 2 * PAGE_MARGIN - 1, A4_H - 2 * PAGE_MARGIN - 1);
@@ -3509,6 +3512,14 @@ function setTheme(name, redraw = true) {   // "dark" (default) or "light"; remem
   try { localStorage.setItem("cm-web-theme", state.theme); } catch (e) {}
   if (redraw) drawAll();
 }
+function setGrid(on, redraw = true) {   // graph-paper grid on / off (remembered by the browser)
+  state.showGrid = on;
+  $("bGrid").classList.toggle("on", on);
+  try { localStorage.setItem("cm-web-grid", on ? "1" : "0"); } catch (e) {}
+  if (redraw) drawAll();
+}
+$("bGrid").onclick = () => setGrid(!state.showGrid);
+try { setGrid(localStorage.getItem("cm-web-grid") !== "0", false); } catch (e) { setGrid(true, false); }
 $("bTheme").onclick = () => setTheme(state.theme === "dark" ? "light" : "dark");
 try { setTheme(localStorage.getItem("cm-web-theme") || "dark", false); } catch (e) { setTheme("dark", false); }
 try { if (localStorage.getItem("cm-web-continuous") === "1") setContinuous(true, false); } catch (e) {}
