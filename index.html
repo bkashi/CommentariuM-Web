@@ -556,7 +556,8 @@ function measureNode(n, scale, prev) {
       const ss = Math.max(0.75, scale * 0.88);
       measureSeq(n.num, ss); measureSeq(n.den, ss);
       const pad = 6 * scale, axis = 5 * scale, gap = 3 * scale;
-      n.w = Math.max(n.num.w, n.den.w) + pad * 2;
+      n._lead = n.num.items.length && n.num.items[0].t === "unit" ? 3 * scale : 0;   // a unit fraction keeps off the number
+      n.w = Math.max(n.num.w, n.den.w) + pad * 2 + n._lead;
       n.a = axis + gap + height(n.num);
       n.d = Math.max(0, height(n.den) + gap - axis); break;
     }
@@ -680,10 +681,11 @@ function drawNode(ctx, n, x, base, scale, th, prev) {
       break;
     }
     case "frac": {
-      const bar = base - 5 * scale, gap = 3 * scale;
-      drawSeq(ctx, n.num, x + (n.w - n.num.w) / 2, bar - gap - n.num.d, th);
-      stroke(ctx, rgb(th.text), Math.max(1.2, 1.4 * scale), () => { ctx.moveTo(x + 2 * scale, bar); ctx.lineTo(x + n.w - 2 * scale, bar); });
-      drawSeq(ctx, n.den, x + (n.w - n.den.w) / 2, bar + gap + n.den.a, th); break;
+      const bar = base - 5 * scale, gap = 3 * scale, lead = n._lead || 0, W = n.w - lead;
+      x += lead;
+      drawSeq(ctx, n.num, x + (W - n.num.w) / 2, bar - gap - n.num.d, th);
+      stroke(ctx, rgb(th.text), Math.max(1.2, 1.4 * scale), () => { ctx.moveTo(x + 2 * scale, bar); ctx.lineTo(x + W - 2 * scale, bar); });
+      drawSeq(ctx, n.den, x + (W - n.den.w) / 2, bar + gap + n.den.a, th); break;
     }
     case "sup": drawSeq(ctx, n.exp, x - (n._back || 0) + scale, base - n._shiftUp, th); break;
     case "sub": drawSeq(ctx, n.sub, x + scale, base + n._shiftDown, th); break;
@@ -1486,12 +1488,24 @@ function tryConvertWord() {   // sqrt, root, sum, int and Greek names become sym
   if (Object.prototype.hasOwnProperty.call(GREEK, word)) { cut(); insChar(GREEK[word]); return true; }
   return false;
 }
+function inUnitDen(seq) {   // the bottom of a fraction whose top is units only (or brackets inside it)
+  const p = seq && seq.parentNode;
+  if (!p) return false;
+  if (p.t === "paren") return inUnitDen(p.parentSeq);
+  return p.t === "frac" && seq === p.den && p.num.items.length > 0 && p.num.items[0].t === "unit" &&
+         p.num.items.every(n => n.t === "unit" || n.t === "sup" || n.t === "sub");
+}
 function insFraction() {
   const e = mathEd; let start = e.idx;
-  while (start > 0 && !isOperator(e.seq.items[start - 1])) start--;
+  // right after a unit (10'm|): only the units go on top and the bottom starts as a unit -> 10 (m/s), not (10 m)/s
+  const isUnitPart = i => { const n = e.seq.items[i]; return n && (n.t === "unit" || ((n.t === "sup" || n.t === "sub") && i > 0 && isUnitPart(i - 1))); };
+  const unitTop = start > 0 && isUnitPart(start - 1);
+  if (unitTop) while (start > 0 && isUnitPart(start - 1)) start--;
+  else while (start > 0 && !isOperator(e.seq.items[start - 1])) start--;
   const num = emptySeq(); num.items = e.seq.items.splice(start, e.idx - start); e.idx = start;
   const frac = newNode("frac", { num });
   placeNode(frac, num.items.length ? frac.den : frac.num);
+  if (unitTop) insUnit("");
 }
 function insSuperscript() {
   const e = mathEd; let seq = e.seq, idx = e.idx;
@@ -1630,6 +1644,9 @@ function mathKey(ev) {
   const ue = unitEntryActive();
   if (ue) {
     if (ch && (/^\p{L}$/u.test(ch) || ch === "°")) { ue.v += ch; return "edit"; }
+    // in the bottom of a unit fraction, ( and * carry on with units: W/(m*K)
+    if (ch === "(" && !ue.v && inUnitDen(e.seq)) { commitUnit(); insParens(); insUnit(""); return "edit"; }
+    if ((ch === "*" || ch === "·") && ue.v && inUnitDen(e.seq)) { commitUnit(); insChar("·"); insUnit(""); return "edit"; }
     if (key === "Backspace") { if (ue.v) ue.v = ue.v.slice(0, -1); else commitUnit(); return "edit"; }
     commitUnit();
     if (key === " " || key === "Tab") return "edit";
