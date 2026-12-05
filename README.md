@@ -42,7 +42,8 @@ A three-minute video tour is in [`docs/CommentariuM Quick Tour.mp4`](docs/Commen
 - Unit mismatches are reported on the sheet.
 
 ### Equations and the solver
-- Write equations with `==`: `q == h*(T_s - T_a)`.
+- Write equations with `==`: `q == h*(T_s - T_a)`. Their `=` is bold orange, so they stand apart from
+  definitions and results.
 - Right-click → **Solve for** rearranges the equation symbolically (SymPy) and inserts the result.
 
 ### Tables, plots and figures
@@ -51,6 +52,8 @@ A three-minute video tour is in [`docs/CommentariuM Quick Tour.mp4`](docs/Commen
 - Plots of functions and data from the sheet: log axes, axis titles, legend, colour / line / symbol per series,
   Zoom to data. Double-click a plot for its settings.
 - Pictures pasted from the clipboard or inserted from a file, resized with their grips.
+- Floating lines and arrows (Insert ▾) lie over the sheet to point at anything; drag their ends, right-click for
+  colour, thickness and arrowhead.
 - Drawings: lines, arrows, rectangles, ellipses, triangles, arcs, text, electrical symbols and pictures, with outline,
   fill and thickness. Drawings can be resized and cropped.
 - Headings and figures are numbered automatically. The Contents pane (View ▾) lists the headings and figures; click one

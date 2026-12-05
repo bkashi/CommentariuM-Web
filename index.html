@@ -204,7 +204,7 @@
 <header>
   <div class="brand" title="CommentariuM"><span>C</span>ommentariu<span>M</span></div>
   <button id="mFile" title="New, open, save, PDF, samples">File ▾</button>
-  <button id="mInsert" title="Text, table, plot, drawing, picture">Insert ▾</button>
+  <button id="mInsert" title="Text, table, plot, drawing, line, arrow, picture">Insert ▾</button>
   <button id="mView" title="Zoom, grid, themes, page layout, panes">View ▾</button>
   <button id="bTools" title="Engineering tools">Tools ▾</button>
   <div class="sep"></div>
@@ -339,6 +339,8 @@
         from other programs paste too. <b>Ctrl+A</b> selects all.</li>
     <li>Tables: click a cell to type; Enter / Tab / arrows move between cells; right-click for rows and columns.
         Paste data from a spreadsheet onto the page to make a table.</li>
+    <li>Insert ▾ → <b>Line</b> / <b>Arrow</b> puts a floating line over the sheet (for pointing at things). Drag its
+        ends to change it (Shift: 45° steps); right-click for colour, thickness and arrowhead.</li>
     <li>Text style: the list in the toolbar (for the selected text boxes or the next one), <b>Ctrl+B</b> / <b>Ctrl+U</b>.
         <code>"</code> in an empty box makes a text box. A selected picture has grips to resize it (Shift: free).</li>
   </ul>
@@ -816,8 +818,8 @@ function layoutItem(it) {
   } else if (it.type === "drawing") {
     layoutDrawing(it);
   } else if (it.type === "arrow" || it.type === "line") {
-    it.x = Math.min(it.x1, it.x2) - 6; it.y = Math.min(it.y1, it.y2) - 6;
-    it.w = Math.abs(it.x2 - it.x1) + 12; it.h = Math.abs(it.y2 - it.y1) + 12;
+    it.x = Math.min(it.x1, it.x2) - LINE_PAD; it.y = Math.min(it.y1, it.y2) - LINE_PAD;
+    it.w = Math.abs(it.x2 - it.x1) + 2 * LINE_PAD; it.h = Math.abs(it.y2 - it.y1) + 2 * LINE_PAD;
   } else if (it.type === "link") {
     const l = measureText(it.text || it.url || "link", `${(12 * PT).toFixed(2)}px ${UI_FONT}`);
     it.linkLay = l; it.w = Math.ceil(l.width + 12); it.h = Math.ceil(l.h + 8);
@@ -881,14 +883,16 @@ function drawItem(ctx, it, th, forPrint) {
     case "drawing": drawDrawing(ctx, it, th, forPrint); break;
     case "arrow": case "line": {
       ctx.translate(-it.x, -it.y);
-      const col = it.color && it.color !== "auto" ? it.color : rgb(th.text);
-      const w = it.width || 1.8;
+      // like ArrowBox.draw_content: round caps, a simple ">" head
+      const col = rgb(DRAW_COLORS[it.color] || th.text), w = it.width || 1.8;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
       stroke(ctx, col, w, () => { ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); });
-      if (it.type === "arrow") {
-        const ang = Math.atan2(it.y2 - it.y1, it.x2 - it.x1), L = 9 + w * 2, s = 0.42;
-        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(it.x2, it.y2);
-        ctx.lineTo(it.x2 - L * Math.cos(ang - s), it.y2 - L * Math.sin(ang - s));
-        ctx.lineTo(it.x2 - L * Math.cos(ang + s), it.y2 - L * Math.sin(ang + s)); ctx.fill();
+      const L = Math.hypot(it.x2 - it.x1, it.y2 - it.y1);
+      if (it.type === "arrow" && L > 0.5) {
+        const a = Math.atan2(it.y2 - it.y1, it.x2 - it.x1), hd = Math.min(7 + 2.2 * w, L / 1.1);
+        stroke(ctx, col, w, () => {
+          ctx.moveTo(it.x2 - hd * Math.cos(a - 0.5), it.y2 - hd * Math.sin(a - 0.5)); ctx.lineTo(it.x2, it.y2);
+          ctx.lineTo(it.x2 - hd * Math.cos(a + 0.5), it.y2 - hd * Math.sin(a + 0.5)); });
       }
       break;
     }
@@ -1114,7 +1118,7 @@ function drawAll() {
   }
   while (pageCanvases.length > n) pageCanvases.pop().parentElement.remove();
   const editId = mathEd ? mathEd.id : state.editing ? (state.editing.id || 0) : null;
-  const sorted = [...state.items].sort((a, b) => (a.id === editId) - (b.id === editId) || a.y - b.y || a.x - b.x);  // box being edited on top
+  const sorted = [...state.items].sort((a, b) => isLineItem(a) - isLineItem(b) || (a.id === editId) - (b.id === editId) || a.y - b.y || a.x - b.x);  // floating lines, then the box being edited, on top
   pageCanvases.forEach((c, p) => {
     const W = Math.round(A4_W * dpr), H = Math.round(A4_H * dpr);
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
@@ -1136,6 +1140,14 @@ function drawAll() {
         const editingNow = state.editing || mathEd || drawEd || tblEd;
         ctx.save(); ctx.strokeStyle = rgb(editingNow ? th.box_editing_border : th.box_selected_border);
         ctx.lineWidth = 1.2; if (!editingNow) ctx.setLineDash([4, 3]);
+        if (isLineItem(sel)) {   // a floating line / arrow: square grips on its ends instead of a frame
+          ctx.setLineDash([]); ctx.lineWidth = 1; ctx.fillStyle = rgb(th.canvas_bg);
+          for (const [gx, gy] of [[sel.x1, sel.y1], [sel.x2, sel.y2]]) {
+            ctx.fillRect(gx - LINE_GRIP / 2, gy - LINE_GRIP / 2, LINE_GRIP, LINE_GRIP);
+            ctx.strokeRect(gx - LINE_GRIP / 2, gy - LINE_GRIP / 2, LINE_GRIP, LINE_GRIP);
+          }
+          ctx.restore(); continue;
+        }
         const o = sel.boxed ? -3.5 : 0.6;   // a boxed equation: outside its frame, or the frame hides it
         ctx.strokeRect(sel.x + o, sel.y + o, sel.w - 2 * o, sel.h - 2 * o); ctx.restore();
       }
@@ -1948,9 +1960,22 @@ function sheetPos(c, e) {
   const r = c.getBoundingClientRect();
   return { x: (e.clientX - r.left) / state.zoom, y: (e.clientY - r.top) / state.zoom + Number(c.dataset.page) * A4_H };
 }
+// Floating lines and arrows (desktop ArrowBox): they lie over the sheet, so only a click near the line hits them
+const LINE_PAD = 10, LINE_GRIP = 7;
+const isLineItem = it => it.type === "arrow" || it.type === "line";
+function lineGrip(it, p) {   // "p1" / "p2" when p is on an end grip
+  const r = LINE_GRIP / 2 + 2;
+  if (Math.abs(p.x - it.x2) <= r && Math.abs(p.y - it.y2) <= r) return "p2";
+  if (Math.abs(p.x - it.x1) <= r && Math.abs(p.y - it.y1) <= r) return "p1";
+  return null;
+}
 function hitItem(p) {
+  const inBox = it => p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h;
+  const line = state.items.filter(it => isLineItem(it) && inBox(it) &&
+    (segDist(p.x, p.y, it.x1, it.y1, it.x2, it.y2) <= 5 + (it.width || 1.8) / 2 || (selIds().includes(it.id) && lineGrip(it, p))));
+  if (line.length) return line[line.length - 1];   // lines lie on top of the other objects
   const order = [...state.items].sort((a, b) => b.y - a.y);
-  return order.find(it => p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h);
+  return order.find(it => !isLineItem(it) && inBox(it));
 }
 let drag = null;
 function attachPageEvents(c) {
@@ -2030,6 +2055,9 @@ function attachPageEvents(c) {
       state.sel = it.id; state.cursor = null;
       drag = { it, start: p, ox: it.x, oy: it.y, x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2, moved: false, wasSelected,
                cx: e.clientX, cy: e.clientY };
+      if (isLineItem(it) && wasSelected && lineGrip(it, p))
+        drag = { it, kind: "lgrip", grip: lineGrip(it, p), cx: e.clientX, cy: e.clientY,
+                 ends0: [it.x1, it.y1, it.x2, it.y2], moved: false };
       if (it.type === "image" && wasSelected) {
         const mode = imageGrip(it, p.x - it.x, p.y - it.y);
         if (mode) {
@@ -2057,7 +2085,9 @@ function attachPageEvents(c) {
     const p = sheetPos(c, e), it = hitItem(p);
     if (!it || (mathEd && it === editingItem()) || (drawEd && it.id === drawEd.id)) return;
     if (it.type === "table") { if (!tHitCell(it, p.x - it.x, p.y - it.y)) openTableDialog(it); return; }
-    if (it.type === "link") openLink(it.url); else editItem(it, p);
+    if (it.type === "link") openLink(it.url);
+    else if (isLineItem(it)) showItemMenu(it, e.clientX, e.clientY);
+    else editItem(it, p);
   });
   c.addEventListener("mousemove", e => {   // resize cursors over the grips of a selected picture / drawing
     if (drag) return;
@@ -2065,7 +2095,8 @@ function attachPageEvents(c) {
     let cur = "";
     if (it && selIds().includes(it.id) && !mathEd && !drawEd && !tblEd) {
       const lx = p.x - it.x, ly = p.y - it.y;
-      if (it.type === "image") cur = { corner: "nwse-resize", right: "ew-resize", bottom: "ns-resize" }[imageGrip(it, lx, ly)] || "";
+      if (isLineItem(it)) cur = lineGrip(it, p) ? "crosshair" : "";
+      else if (it.type === "image") cur = { corner: "nwse-resize", right: "ew-resize", bottom: "ns-resize" }[imageGrip(it, lx, ly)] || "";
       else if (it.type === "drawing") {
         const side = hitCropEdge(it, lx, ly);
         cur = hitBoxResize(it, lx, ly) ? "nwse-resize" : side ? (side === "l" || side === "r" ? "ew-resize" : "ns-resize") : "";
@@ -2101,6 +2132,7 @@ window.addEventListener("mousemove", e => {
     tScroll(it, want - it.off); return;
   }
   if (drag && drag.kind === "iresize") { imageResizeMove(e); return; }
+  if (drag && drag.kind === "lgrip") { lineGripMove(e); return; }
   if (drag && drag.kind) { drawingResizeMove(e); return; }
   if (drag && drag.band) {
     const p = sheetPos(drag.canvas, e);
@@ -2157,6 +2189,15 @@ window.addEventListener("mouseup", () => {
     return;
   }
   if (d.kind === "tsb") return;
+  if (d.kind === "lgrip") {
+    if (!d.moved) { drawAll(); return; }
+    const it = d.it, ends = [it.x1, it.y1, it.x2, it.y2];
+    [it.x1, it.y1, it.x2, it.y2] = d.ends0;   // the undo step saves the line as it was
+    pushUndo();
+    applyView(JSON.parse(web.set_arrow(it.id, JSON.stringify({ x1: ends[0], y1: ends[1], x2: ends[2], y2: ends[3] }))));
+    setSelection([it.id]); drawAll();
+    return;
+  }
   if (d.kind === "iresize") {
     if (!d.moved) { drawAll(); return; }
     pushUndo();
@@ -2180,6 +2221,32 @@ window.addEventListener("mouseup", () => {
     applyView(JSON.parse(web.move_item(d.it.id, Math.min(d.x1, d.x2) + nx - d.ox, Math.min(d.y1, d.y2) + ny - d.oy)));
   } else applyView(JSON.parse(web.move_item(d.it.id, nx, ny)));
 });
+function lineGripMove(e) {   // like ArrowBox.on_motion_notify: drag one end; Shift snaps to 45°
+  const d = drag, it = d.it, z = state.zoom, dx = (e.clientX - d.cx) / z, dy = (e.clientY - d.cy) / z;
+  if (!d.moved && Math.hypot(dx, dy) < 2) return;
+  d.moved = true;
+  const [x1, y1, x2, y2] = d.ends0;
+  let [fx, fy, mx, my] = d.grip === "p1" ? [x2, y2, x1 + dx, y1 + dy] : [x1, y1, x2 + dx, y2 + dy];
+  if (e.shiftKey) {
+    const a = Math.round(Math.atan2(my - fy, mx - fx) / (Math.PI / 4)) * (Math.PI / 4), L = Math.hypot(mx - fx, my - fy);
+    mx = fx + L * Math.cos(a); my = fy + L * Math.sin(a);
+  }
+  mx = Math.max(LINE_PAD, Math.min(A4_W - LINE_PAD, mx)); my = Math.max(LINE_PAD, my);
+  if (d.grip === "p1") { it.x1 = mx; it.y1 = my; } else { it.x2 = mx; it.y2 = my; }
+  layoutItem(it); drawAll();
+}
+function insertLine(head) {   // Insert ▸ Line / Arrow (desktop MathCanvas.insert_arrow)
+  endEdit(true);
+  pushUndo();
+  const at = state.cursor || { x: 60, y: nextFreeY() };
+  const r = call("insert_arrow", at.x, at.y, head);
+  state.cursor = null;
+  applyView(r.view);
+  setSelection([r.id]);
+  const it = state.items.find(i => i.id === r.id);
+  if (it) scrollToItem(it);
+  drawAll();
+}
 function imageGrip(it, lx, ly) {   // like ImageBox._hit_resize_handle
   const w = it.w, bot = it.height + 8, g = 14, h = it.h;
   if (lx >= w - g && ly >= bot - g && ly <= h) return "corner";
@@ -2367,6 +2434,17 @@ async function showItemMenu(it, x, y, cell) {
   if (it.type === "drawing" || it.type === "image") entries.splice(entries.length - (it.type === "drawing" ? 1 : 0), 0, { label: "Caption…", action: () => {
     const t = prompt("Caption (shown as “Figure n: …”):", it.title || "");
     if (t !== null) { pushUndo(); applyView(JSON.parse(web.set_caption(it.id, t))); } } });
+  if (isLineItem(it)) {   // the desktop's arrow style dialog, as menu entries
+    const th = THEMES[state.theme], setLine = props => { pushUndo(); applyView(JSON.parse(web.set_arrow(it.id, JSON.stringify(props)))); };
+    const w = it.width || 1.8, col = DRAW_COLORS[it.color] ? it.color : "auto";
+    entries.push({ label: (it.type === "arrow" ? "☑" : "☐") + " Arrowhead", action: () => setLine({ type: it.type === "arrow" ? "line" : "arrow" }) });
+    entries.push({ label: "Reverse Direction", action: () => setLine({ x1: it.x2, y1: it.y2, x2: it.x1, y2: it.y1 }) });
+    entries.push({ label: "Color", sub: Object.keys(DRAW_COLORS).map(k => ({ label: (col === k ? "● " : "○ ") + DRAW_COLOR_LABELS[k],
+      swatch: drawColorRgb(k, th), action: () => setLine({ color: k }) })) });
+    entries.push({ label: "Thickness", sub: DRAW_WIDTHS.map(([, lab, v]) => ({ label: (Math.abs(w - v) < 0.05 ? "● " : "○ ") + lab.replace(/^\S+ /, ""),
+      action: () => setLine({ width: v }) })) });
+    entries.push({ label: "Drag an end to change it (Shift: 45° steps)", head: true });
+  }
   if (it.type === "plot") {
     entries.push({ label: "Plot settings…", action: () => openPlotDialog(it) });
     entries.push({ label: "Zoom to data", action: () => zoomPlot(it) });
@@ -4310,6 +4388,8 @@ $("mInsert").onclick = e => toolbarMenu(e, [
   { label: "Table", action: clickBtn("bTable") },
   { label: "Plot", action: clickBtn("bPlot") },
   { label: "Drawing", action: clickBtn("bDraw") },
+  { label: "Line", action: () => insertLine(false) },
+  { label: "Arrow", action: () => insertLine(true) },
   { label: "Picture from File…", action: () => $("picFile").click() }]);
 $("mView").onclick = e => toolbarMenu(e, [
   { label: "Zoom In", action: clickBtn("bZoomIn") },
