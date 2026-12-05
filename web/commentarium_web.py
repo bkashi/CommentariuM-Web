@@ -330,6 +330,33 @@ def set_drawing(item_id, props_json):
     return view()
 
 
+def insert_arrow(x, y, head=True):
+    """Insert ▸ Line / Arrow: a 120-wide floating line (or arrow pointing right) at x, y, as the
+    desktop's insert_arrow. It lies over the sheet, so nothing is pushed down. Returns {view, id}."""
+    item_id = _new_id()
+    x = max(10.0, min(794 - 140.0, float(x)))
+    yc = float(y) + 10.0
+    _items.append({"_id": item_id, "type": "arrow" if head else "line", "x1": round(x, 1), "y1": round(yc, 1),
+                   "x2": round(x + 120, 1), "y2": round(yc, 1), "color": "auto", "width": 1.8})
+    return json.dumps({"view": json.loads(view()), "id": item_id})
+
+
+def set_arrow(item_id, props_json):
+    """Update a floating line / arrow: end points, colour, thickness, arrowhead (type)."""
+    it = _find(item_id)
+    props = json.loads(props_json)
+    for k in ("x1", "y1", "x2", "y2"):
+        if k in props:
+            it[k] = round(float(props[k]), 1)
+    if "width" in props:
+        it["width"] = max(0.5, min(10.0, float(props["width"])))
+    if "color" in props:
+        it["color"] = str(props["color"])
+    if props.get("type") in ("arrow", "line"):
+        it["type"] = props["type"]
+    return view()
+
+
 def set_math_props(ids_json, props_json):
     """Result decimal places (None = Auto, 0..15) and / or the equation frame of math boxes."""
     ids, props = set(json.loads(ids_json)), json.loads(props_json)
